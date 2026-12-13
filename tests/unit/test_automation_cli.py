@@ -238,7 +238,8 @@ class AutomationCliTests(unittest.TestCase):
         self.assertEqual(statuses["Static checks (Bash, ShellCheck, Ansible)"], "BLOCKED")
         self.assertEqual(statuses["Unit test: test-backup-workflow.sh"], "BLOCKED")
         self.assertEqual(statuses["Unit test: test_automation_cli.py"], "PASS")
-        self.assertEqual(run.call_count, 1)
+        expected_python_tests = sum(path.suffix == ".py" for path in CLI.discovered_unit_tests(config))
+        self.assertEqual(run.call_count, expected_python_tests)
 
     def test_target_validation_is_blocked_without_running_target_commands(self):
         config = CLI.load_config(CLI.DEFAULT_CONFIG)

@@ -1,5 +1,7 @@
 import http.client
 import datetime as dt
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -15,6 +17,7 @@ from elsm.monitoring.collectors import SystemCollector
 from elsm.monitoring.config import MonitoringConfig, Threshold
 from elsm.monitoring.engine import MonitoringEngine
 from elsm.monitoring.store import MetricsStore
+from elsm.monitoring.cli import main as monitoring_main
 
 
 class MonitoringConfigTests(unittest.TestCase):
@@ -34,6 +37,16 @@ class MonitoringConfigTests(unittest.TestCase):
             MonitoringConfig.from_dict({"interval_seconds": True})
         with self.assertRaises(ValueError):
             MonitoringConfig.from_dict({"thresholds": {"cpu_percent": {"warning": float("nan"), "critical": 90}}})
+        for invalid in (
+            {"database": "relative.sqlite"},
+            {"database": "/tmp/../var/monitoring.sqlite"},
+            {"disk_paths": ["relative"]},
+            {"services": ["../../bad.service"]},
+            {"thresholds": {"typo_metric": {"warning": 1, "critical": 2}}},
+            {"proc_root": "relative"},
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                MonitoringConfig.from_dict(invalid)
 
 
 class CollectorTests(unittest.TestCase):
@@ -196,6 +209,24 @@ class EngineAndApiTests(unittest.TestCase):
         self.assertEqual(failed["collector_errors"][0]["collector"], "engine")
         self.assertEqual(self.store.health()["status"], "degraded")
 
+    def test_engine_run_forever_obeys_stop_event(self):
+        class StopAfterOneWait:
+            def __init__(self):
+                self.waited = False
+            def is_set(self):
+                return False
+            def wait(self, _delay):
+                self.waited = True
+                return True
+        event = StopAfterOneWait()
+        engine = MonitoringEngine(self.config, self.store, collector=type("C", (), {
+            "collect": lambda _self: {"timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+                "host_id": "node-a", "hostname": "node-a", "platform": "Linux", "metrics": {},
+                "services": {}, "collector_errors": [], "duration_ms": 1}})())
+        engine.run_forever(event)
+        self.assertTrue(event.waited)
+        self.assertIsNotNone(self.store.latest("node-a"))
+
     def test_api_auth_validation_pagination_metrics_and_dashboard(self):
         sample = {"timestamp": "2026-01-01T00:00:00+00:00", "host_id": "node-a", "hostname": "node-a",
                   "platform": "Linux", "metrics": {"cpu_percent": 42, "memory_percent": 50, "uptime_seconds": 10,
@@ -242,6 +273,16 @@ class EngineAndApiTests(unittest.TestCase):
             self.assertEqual(request("/openapi.json", auth=False)[0], 200)
             self.assertEqual(request("/api/hosts", method="POST")[0], 405)
             self.assertEqual(request("/%2e%2e/etc/passwd")[0], 404)
+            self.assertEqual(request("/healthz", auth=False)[0], 200)
+            self.assertEqual(request("/api/health?host_id=node-a")[0], 200)
+            self.assertEqual(request("/api/monitoring/health")[0], 200)
+            self.assertEqual(request("/api/services?host_id=node-a&limit=1")[0], 200)
+            self.assertEqual(request("/api/incidents?limit=1")[0], 200)
+            self.assertEqual(request("/api/backups?limit=1")[0], 200)
+            self.assertEqual(request("/api/metrics/history")[0], 400)
+            self.assertEqual(request("/api/alerts?host_id=bad%2Fhost")[0], 400)
+            self.assertEqual(request("/api/hosts?limit=1&limit=2")[0], 400)
+            self.assertEqual(request("/no-such-route")[0], 404)
         finally:
             server.shutdown()
             server.server_close()
@@ -252,6 +293,63 @@ class EngineAndApiTests(unittest.TestCase):
             create_server("127.0.0.1", 0, self.store, "short")
         with self.assertRaises(ValueError):
             create_server("0.0.0.0", 0, self.store, "x" * 32)
+
+
+class MonitoringCliTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.config_path = self.root / "monitoring.json"
+        self.database = self.root / "cli.sqlite3"
+        self.config_path.write_text(json.dumps({"database": str(self.database), "disk_paths": [str(self.root)]}),
+                                    encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_collect_once_and_record_backup_commands(self):
+        sample = {"timestamp": dt.datetime.now(dt.timezone.utc).isoformat(), "host_id": "node-cli",
+                  "hostname": "node-cli", "platform": "Linux", "metrics": {}, "services": {},
+                  "collector_errors": [], "duration_ms": 1}
+        fake_engine = mock.Mock()
+        fake_engine.collect_once.return_value = sample
+        with mock.patch("elsm.monitoring.cli.MonitoringEngine", return_value=fake_engine):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(monitoring_main(["collect", "--config", str(self.config_path), "--database", str(self.database)]), 0)
+        self.assertEqual(json.loads(output.getvalue())["host_id"], "node-cli")
+        fake_engine.collect_once.assert_called_once()
+        store = MetricsStore(str(self.database))
+        store.record_sample(sample)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(monitoring_main(["record-backup", "--database", str(self.database),
+                "--host-id", "node-cli", "--state", "success", "--detail", "verified"]), 0)
+        self.assertEqual(store.backups("node-cli")[0]["state"], "success")
+
+    def test_run_once_and_continuous_loop_paths(self):
+        fake_engine = mock.Mock()
+        fake_engine.collect_once.return_value = {"status": "ok"}
+        with mock.patch("elsm.monitoring.cli.MonitoringEngine", return_value=fake_engine):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(monitoring_main(["run", "--config", str(self.config_path), "--database", str(self.database), "--once"]), 0)
+            fake_engine.collect_once.assert_called_once()
+            fake_engine.reset_mock()
+            fake_event = mock.Mock()
+            fake_event.wait.return_value = None
+            with mock.patch("elsm.monitoring.cli.threading.Event", return_value=fake_event), \
+                 mock.patch("elsm.monitoring.cli.signal.signal"), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(monitoring_main(["run", "--config", str(self.config_path), "--database", str(self.database)]), 0)
+            fake_engine.run_forever.assert_called_once_with(fake_event)
+
+    def test_api_invalid_serve_and_backup_input_are_reported(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            monitoring_main(["serve", "--database", str(self.database), "--host", "0.0.0.0"])
+        self.assertEqual(error.exception.code, 2)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            monitoring_main(["record-backup", "--database", str(self.database), "--host-id", "node-x",
+                             "--state", "success", "--timestamp", "not-a-timestamp"])
+        self.assertEqual(error.exception.code, 2)
 
 
 if __name__ == "__main__":

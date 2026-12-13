@@ -47,7 +47,7 @@ def _prometheus(store: MetricsStore, now: datetime | None = None, freshness_seco
         return re.sub(r"[\x00-\x1f\x7f]", "_", str(value).replace("\\", "_").replace('"', "_"))
 
     try:
-        inventory = store.metric_inventory()
+        inventory = store.metric_snapshot()
     except ValueError as exc:
         raise RuntimeError(str(exc)) from exc
     samples = ["# HELP elsm_up Whether the most recent ELSM sample is fresh.", "# TYPE elsm_up gauge",
@@ -57,7 +57,7 @@ def _prometheus(store: MetricsStore, now: datetime | None = None, freshness_seco
                "# TYPE elsm_metrics_age_seconds gauge"]
     now = now or datetime.now(timezone.utc)
     for host in inventory:
-        sample = store.latest(host["host_id"])
+        sample = host["sample"]
         if not sample:
             continue
         host_label = label(host["host_id"])
@@ -308,7 +308,7 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
 
         def process_request(self, request: Any, client_address: Any) -> None:
             if not self._worker_limit.acquire(blocking=False):
-                self.shutdown_request(request)
+                request.close()
                 return
             try:
                 super().process_request(request, client_address)
@@ -332,5 +332,4 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
 
 def prometheus_payload(store: MetricsStore) -> bytes:
     return _prometheus(store)
-
 

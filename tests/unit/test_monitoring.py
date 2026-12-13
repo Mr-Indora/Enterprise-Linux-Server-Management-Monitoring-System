@@ -302,7 +302,7 @@ class EngineAndApiTests(unittest.TestCase):
         self.assertIn("elsm_last_seen_timestamp_seconds{host=\"node-000\"}", payload)
         self.assertIn("elsm_metrics_age_seconds{host=\"node-204\"}", payload)
         self.assertIn("elsm_up{host=\"node-204\"} 1", payload)
-        with mock.patch.object(self.store, "metric_inventory", side_effect=ValueError("host inventory exceeds configured capacity (100)")):
+        with mock.patch.object(self.store, "metric_snapshot", side_effect=ValueError("host inventory exceeds configured capacity (100)")):
             with self.assertRaisesRegex(RuntimeError, "exceeds configured capacity"):
                 prometheus_payload(self.store)
 
@@ -476,4 +476,3 @@ class MonitoringCliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

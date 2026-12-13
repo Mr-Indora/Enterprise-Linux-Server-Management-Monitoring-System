@@ -119,4 +119,3 @@ apache="$(systemctl is-active httpd 2>/dev/null || echo not-installed)"
 nfs="$(systemctl is-active nfs-server 2>/dev/null || echo not-installed)"
 printf '{"status":"PASS","services":["enabled","active","restart","SIGKILL recovery"],"permissions":"PASS","database_persistence":"PASS","sqlite_integrity":"PASS","api_authentication":"PASS","api_bind":"%s","selinux_mode":"%s","root_filesystem":"%s","root_device":"%s","lvm_root":"%s","firewalld":"%s","httpd":"%s","nfs_server":"%s","reboot_persistence":"NOT RUN - reboot the disposable VM and re-run this script","tls_remote_bind":"NOT RUN - no remote listener or certificate provisioned"}\n' \
     "$listener" "$selinux" "$root_fs" "$root_device" "$lvm" "$firewalld" "$apache" "$nfs"
-

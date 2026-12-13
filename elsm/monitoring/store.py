@@ -191,12 +191,17 @@ class MetricsStore:
         with self.transaction(write=False) as db:
             return int(db.execute("SELECT count(*) FROM hosts").fetchone()[0])
 
-    def metric_inventory(self) -> list[dict[str, Any]]:
+    def metric_snapshot(self) -> list[dict[str, Any]]:
         with self.transaction(write=False) as db:
             count = int(db.execute("SELECT count(*) FROM hosts").fetchone()[0])
             if count > MAX_HOSTS:
                 raise ValueError(f"host inventory exceeds configured capacity ({MAX_HOSTS})")
-            return [dict(row) for row in db.execute("SELECT * FROM hosts ORDER BY host_id").fetchall()]
+            rows = db.execute("""SELECT h.host_id,m.payload FROM hosts h
+                LEFT JOIN metric_samples m ON m.id=(SELECT latest.id FROM metric_samples latest
+                    WHERE latest.host_id=h.host_id ORDER BY latest.ts DESC,latest.id DESC LIMIT 1)
+                ORDER BY h.host_id""").fetchall()
+            return [{"host_id": row["host_id"], "sample": json.loads(row["payload"]) if row["payload"] else None}
+                    for row in rows]
 
     def alerts(self, host_id: str | None = None, limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
         with self.transaction(write=False) as db:
@@ -312,5 +317,4 @@ class MetricsStore:
 def _seconds_between(start: str, end: str) -> float:
     from datetime import datetime
     return max(0.0, (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds())
-
 

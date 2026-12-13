@@ -1,0 +1,117 @@
+{
+  "phase": "Phase 3",
+  "implementation_commit": "ee6f4fb15952379d5e1b13cfc1a2eb1124eb1b76",
+  "workflow": {
+    "name": "portable-quality",
+    "run_number": 31,
+    "run_id": 49159515355,
+    "status": "success",
+    "url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49159515355",
+    "runtime": "GitHub-hosted Ubuntu; Python 3.12.16"
+  },
+  "checks": [
+    {
+      "name": "Python compilation",
+      "status": "PASS",
+      "details": "compileall for elsm, tests and benchmarks; py_compile bin/elsm"
+    },
+    {
+      "name": "CLI unit tests",
+      "status": "PASS",
+      "details": "20 tests"
+    },
+    {
+      "name": "Monitoring unit and API integration tests",
+      "status": "PASS",
+      "details": "25 tests"
+    },
+    {
+      "name": "Live Linux collectors and storage",
+      "status": "PASS",
+      "details": "25 tests; collector persisted sample with no collector errors"
+    },
+    {
+      "name": "Monitoring benchmark",
+      "status": "PASS",
+      "details": "30 live collector iterations; 25 authenticated API requests at each of six inventory sizes"
+    },
+    {
+      "name": "Monitoring package line coverage",
+      "status": "PASS",
+      "details": "90%; 878 statements, 91 missed; enforced gate is 90%; branch coverage is not measured"
+    },
+    {
+      "name": "Safe plan Linux benchmark",
+      "status": "PASS",
+      "details": "main median 64.02 ms, feature median 64.03 ms; unrelated to monitoring throughput"
+    },
+    {
+      "name": "Live dashboard screenshot",
+      "status": "PASS",
+      "details": "Headless Chromium artifact uploaded"
+    },
+    {
+      "name": "Prometheus/Alertmanager configuration",
+      "status": "PASS",
+      "details": "Compose config, promtool rules/config and amtool config checks"
+    },
+    {
+      "name": "Compose observability runtime",
+      "status": "PASS",
+      "details": "Node Exporter target up; Prometheus query returned data; Grafana health/dashboard and Alertmanager readiness checked"
+    },
+    {
+      "name": "Bash syntax and ShellCheck",
+      "status": "PASS",
+      "details": "All scripts inspected by workflow passed"
+    },
+    {
+      "name": "Portable Bash unit tests",
+      "status": "PASS",
+      "details": "config validation, health thresholds and storage validation"
+    }
+  ],
+  "earlier_runs": [
+    {
+      "run": 23,
+      "status": "FAIL_RESOLVED",
+      "cause": "Compose tmpfs mount options parsed as mount paths; YAML entries were quoted and stack runtime rechecked."
+    },
+    {
+      "run": 25,
+      "status": "FAIL_RESOLVED",
+      "cause": "Benchmark invoked by file path could not import elsm; changed CI invocation to python -m benchmarks.monitoring_benchmark."
+    },
+    {
+      "run": 27,
+      "status": "FAIL_RESOLVED",
+      "cause": "ShellCheck found CRLF in RHEL acceptance script; normalized line endings and pinned shell scripts to LF."
+    },
+    {
+      "run": 30,
+      "status": "FAIL_RESOLVED",
+      "cause": "ShellCheck found CRLF in new systemd install/uninstall scripts; normalized both and added LF attributes."
+    }
+  ],
+  "blocked_or_not_run": [
+    "RHEL 9 systemd install/reboot/SELinux/firewalld/TLS/LVM/XFS acceptance: BLOCKED; no disposable RHEL 9 VM.",
+    "Python multi-host protocol and three independent endpoint disconnection/reconnection tests: NOT RUN; protocol is not implemented.",
+    "Webhook delivery/recovery notification end-to-end test: NOT RUN; sender and receiver integration are not implemented.",
+    "SQLite online backup/restore integrity and RPO/RTO timing: NOT RUN; monitoring integration is not implemented.",
+    "Ansible roles/lint/apply/idempotency: NOT RUN; requested role transformation is incomplete.",
+    "Dependency/container vulnerability scan and SBOM: NOT RUN; no scanner configured.",
+    "Colab notebook execution: NOT RUN; notebook delivered for owner execution."
+  ],
+  "coverage": {
+    "line_percent": 90,
+    "statements": 878,
+    "missed": 91,
+    "branch_coverage": "not measured",
+    "gate_percent": 90
+  },
+  "evidence_artifacts": {
+    "benchmark": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49159515355",
+    "benchmark_artifact_id": 16694839026,
+    "dashboard_screenshot_artifact_id": 16695490568
+  }
+}

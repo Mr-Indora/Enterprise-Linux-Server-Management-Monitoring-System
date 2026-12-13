@@ -45,6 +45,18 @@ jobs:
           python -m pip install --disable-pip-version-check coverage
           coverage run --source=elsm.monitoring -m unittest discover -s tests/unit -p 'test_monitoring.py'
           coverage report --include='elsm/monitoring/*.py' --fail-under=90
+          coverage json --include='elsm/monitoring/*.py' -o "$RUNNER_TEMP/elsm-coverage.json"
+          coverage xml --include='elsm/monitoring/*.py' -o "$RUNNER_TEMP/elsm-coverage.xml"
+          coverage html --include='elsm/monitoring/*.py' -d "$RUNNER_TEMP/elsm-coverage-html"
+      - name: Upload monitoring coverage evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: elsm-phase3-coverage-evidence
+          path: |
+            ${{ runner.temp }}/elsm-coverage.json
+            ${{ runner.temp }}/elsm-coverage.xml
+            ${{ runner.temp }}/elsm-coverage-html/
+          if-no-files-found: error
       - name: Recheck the safe plan benchmark on Linux
         run: python benchmarks/compare_plan_cli.py --runs 25 --base-ref origin/main --output "$RUNNER_TEMP/elsm-plan-benchmark.json"
       - name: Upload Linux benchmark evidence
@@ -108,4 +120,3 @@ jobs:
           bash tests/unit/test-config-validation.sh
           bash tests/unit/test-health-thresholds.sh
           bash tests/unit/test-storage-validation.sh
-

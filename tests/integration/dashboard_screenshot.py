@@ -54,9 +54,12 @@ def main() -> int:
                 page.goto("http://127.0.0.1:18765/", wait_until="networkidle", timeout=10000)
                 page.locator("#token").fill(token)
                 page.locator("#connect").click()
-                page.wait_for_function(
-                    "document.getElementById('memory').textContent !== 'Unavailable'", timeout=10000
-                )
+                page.locator("#memory").wait_for()
+                deadline = time.monotonic() + 10
+                while page.locator("#memory").inner_text() == "Unavailable" and time.monotonic() < deadline:
+                    page.wait_for_timeout(100)
+                if page.locator("#memory").inner_text() == "Unavailable":
+                    raise RuntimeError("dashboard did not render live API memory data")
                 page.screenshot(path=str(args.output), full_page=True)
                 browser.close()
         finally:

@@ -1,4 +1,5 @@
 import http.client
+import datetime as dt
 import json
 import os
 from pathlib import Path
@@ -61,7 +62,8 @@ class CollectorTests(unittest.TestCase):
     @mock.patch("elsm.monitoring.collectors.subprocess.run")
     def test_collects_system_metrics_and_service_status_independently(self, run):
         run.return_value.returncode = 0
-        with mock.patch("elsm.monitoring.collectors.time.monotonic", side_effect=[0.0, 0.1, 1.9, 2.1]):
+        with mock.patch("elsm.monitoring.collectors.time.monotonic",
+                        side_effect=[0.0, 0.1, 0.1, 1.9, 2.1, 2.1]):
             first = self.collector.collect()
             self.write_proc(200, 90, 1400)
             second = self.collector.collect()
@@ -181,7 +183,7 @@ class EngineAndApiTests(unittest.TestCase):
     def test_engine_records_sample_and_survives_collector_exception(self):
         class Collector:
             def collect(inner_self):
-                return {"timestamp": "2026-01-01T00:00:00+00:00", "host_id": "node-a", "hostname": "node-a",
+                return {"timestamp": dt.datetime.now(dt.timezone.utc).isoformat(), "host_id": "node-a", "hostname": "node-a",
                         "platform": "Linux", "metrics": {"cpu_percent": 10}, "services": {},
                         "collector_errors": [], "duration_ms": 1}
         engine = MonitoringEngine(self.config, self.store, Collector())

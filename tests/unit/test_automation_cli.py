@@ -48,6 +48,17 @@ class AutomationCliTests(unittest.TestCase):
         self.assertGreaterEqual(result["duration_ms"], 0)
         self.assertTrue(result["started_at"])
 
+    def test_command_timeout_is_reported_as_failure_with_partial_output(self):
+        result = CLI.run_command(
+            "slow fixture",
+            [sys.executable, "-c", "import time; time.sleep(0.5)"],
+            timeout_seconds=0.1,
+        )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["returncode"], 124)
+        self.assertIn("timeout", result["detail"])
+        self.assertLess(result["duration_ms"], 1000)
+
     def test_exit_code_distinguishes_failure_and_blocking_review(self):
         self.assertEqual(CLI.exit_for_results([CLI.check_record("a", "PASS", "")]), 0)
         self.assertEqual(CLI.exit_for_results([CLI.check_record("a", "REVIEW REQUIRED", "")]), 3)
@@ -105,6 +116,10 @@ class AutomationCliTests(unittest.TestCase):
                 CLI.validate_output_paths(root / "reports", root / "automation.txt")
             CLI.validate_output_paths(root / "reports", root / "logs" / "automation.log")
 
+    def test_config_path_validation_accepts_linux_absolute_paths(self):
+        self.assertTrue(CLI.is_absolute_config_path("/var/lib/elsm/reports"))
+        self.assertFalse(CLI.is_absolute_config_path("var/lib/elsm/reports"))
+
     def test_log_writer_refuses_unrelated_existing_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
@@ -126,18 +141,19 @@ class AutomationCliTests(unittest.TestCase):
         config = CLI.load_config(CLI.DEFAULT_CONFIG)
         discovered = CLI.discovered_unit_tests(config)
         self.assertTrue(any(path.name == "test_automation_cli.py" for path in discovered))
-        with mock.patch.object(
-            CLI,
-            "run_command",
-            side_effect=lambda name, command, cwd=CLI.ROOT: CLI.check_record(
-                name,
-                "FAIL" if name.endswith("test-storage-validation.sh") else "PASS",
-                "fixture",
-                command=command,
-                returncode=1 if name.endswith("test-storage-validation.sh") else 0,
-            ),
-        ) as run:
-            results = CLI.run_test_suite(config)
+        with mock.patch.object(CLI, "resolve_bash", return_value=("bash", "fixture Bash")):
+            with mock.patch.object(
+                CLI,
+                "run_command",
+                side_effect=lambda name, command, cwd=CLI.ROOT: CLI.check_record(
+                    name,
+                    "FAIL" if name.endswith("test-storage-validation.sh") else "PASS",
+                    "fixture",
+                    command=command,
+                    returncode=1 if name.endswith("test-storage-validation.sh") else 0,
+                ),
+            ) as run:
+                results = CLI.run_test_suite(config)
         executed_unit_names = [call.args[0] for call in run.call_args_list if call.args[0].startswith("Unit test:")]
         self.assertEqual(len(executed_unit_names), len(set(executed_unit_names)))
         self.assertEqual(len(executed_unit_names), len(discovered))
@@ -195,6 +211,23 @@ class AutomationCliTests(unittest.TestCase):
         with mock.patch.object(CLI.shutil, "which", return_value=None):
             optional = CLI.record_optional_tools(static_result)
         self.assertEqual([result["status"] for result in optional], ["NOT RUN", "NOT RUN"])
+
+    def test_missing_bash_blocks_shell_checks_but_keeps_python_tests_runnable(self):
+        config = CLI.load_config(CLI.DEFAULT_CONFIG)
+        with mock.patch.object(CLI, "resolve_bash", return_value=(None, "Bash runtime unavailable.")):
+            with mock.patch.object(
+                CLI,
+                "run_command",
+                side_effect=lambda name, command, cwd=CLI.ROOT, review_exit_codes=(), timeout_seconds=CLI.COMMAND_TIMEOUT_SECONDS: CLI.check_record(
+                    name, "PASS", "fixture", command=command, returncode=0
+                ),
+            ) as run:
+                results = CLI.run_test_suite(config)
+        statuses = {item["name"]: item["status"] for item in results}
+        self.assertEqual(statuses["Static checks (Bash, ShellCheck, Ansible)"], "BLOCKED")
+        self.assertEqual(statuses["Unit test: test-backup-workflow.sh"], "BLOCKED")
+        self.assertEqual(statuses["Unit test: test_automation_cli.py"], "PASS")
+        self.assertEqual(run.call_count, 1)
 
     def test_target_validation_is_blocked_without_running_target_commands(self):
         config = CLI.load_config(CLI.DEFAULT_CONFIG)

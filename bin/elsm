@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -23,6 +23,12 @@ VALID_STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT RUN", "REVIEW REQUIRED"}
 EXIT_FAILURE = 1
 EXIT_USAGE = 2
 EXIT_BLOCKED = 3
+COMMAND_TIMEOUT_SECONDS = 180
+
+
+def is_absolute_config_path(value: str) -> bool:
+    """Accept native paths and POSIX absolute paths used by the RHEL config."""
+    return Path(value).is_absolute() or PurePosixPath(value).is_absolute()
 
 
 def timestamp() -> str:
@@ -50,7 +56,7 @@ def load_config(path: Path) -> dict[str, Any]:
             raise ValueError(f"Configuration section '{section}' must be an object.")
     for key in ("reports", "automation_log"):
         value = config["paths"].get(key)
-        if not isinstance(value, str) or not Path(value).is_absolute():
+        if not isinstance(value, str) or not is_absolute_config_path(value):
             raise ValueError(f"paths.{key} must be an absolute path.")
     if not isinstance(config.get("deployment_steps"), list):
         raise ValueError("Configuration section 'deployment_steps' must be an array.")
@@ -99,6 +105,7 @@ def run_command(
     command: list[str],
     cwd: Path = ROOT,
     review_exit_codes: tuple[int, ...] = (),
+    timeout_seconds: float = COMMAND_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
     started = timestamp()
     monotonic_start = time.monotonic()
@@ -112,6 +119,30 @@ def run_command(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             check=False,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired as exc:
+        elapsed = round((time.monotonic() - monotonic_start) * 1000)
+        stdout = (
+            exc.stdout.decode("utf-8", errors="replace")
+            if isinstance(exc.stdout, bytes)
+            else (exc.stdout or "")
+        )
+        stderr = (
+            exc.stderr.decode("utf-8", errors="replace")
+            if isinstance(exc.stderr, bytes)
+            else (exc.stderr or "")
+        )
+        return check_record(
+            name,
+            "FAIL",
+            f"Command exceeded its {timeout_seconds:g}-second timeout.",
+            command=command,
+            returncode=124,
+            stdout=stdout,
+            stderr=stderr,
+            started_at=started,
+            duration_ms=elapsed,
         )
     except OSError as exc:
         elapsed = round((time.monotonic() - monotonic_start) * 1000)
@@ -145,6 +176,29 @@ def run_command(
         started_at=started,
         duration_ms=elapsed,
     )
+
+
+def resolve_bash() -> tuple[str | None, str]:
+    path = shutil.which("bash")
+    if not path:
+        return None, "Bash is not installed or is not available on PATH."
+    try:
+        probe = subprocess.run(
+            [path, "--version"],
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+            timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, f"Bash was found at {path} but could not be started: {exc}"
+    if probe.returncode != 0:
+        detail = (probe.stderr or probe.stdout).strip()
+        return None, f"Bash was found at {path} but its runtime probe failed: {detail}"
+    return path, f"Bash is available at {path}."
 
 
 def result_counts(results: list[dict[str, Any]]) -> dict[str, int]:
@@ -216,12 +270,12 @@ def run_preflight(config: dict[str, Any]) -> list[dict[str, Any]]:
             f"Observed Python {platform.python_version()}; Python 3.9 or newer is required.",
         )
     )
-    bash_path = shutil.which("bash")
+    bash_path, bash_detail = resolve_bash()
     results.append(
         check_record(
             "Bash runtime",
             "PASS" if bash_path else "BLOCKED",
-            bash_path or "Bash is required to run component checks.",
+            bash_detail,
         )
     )
     target_ok, detail = is_rhel9()
@@ -315,18 +369,24 @@ def discovered_unit_tests(config: dict[str, Any]) -> list[Path]:
 
 def run_test_suite(config: dict[str, Any]) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
+    bash_path, bash_detail = resolve_bash()
     static_path = safe_relative_file(
         ROOT, config["repository_files"]["static_check"], "repository_files.static_check"
     )
-    if static_path.is_file():
-        results.append(run_command("Static checks (Bash, ShellCheck, Ansible)", ["bash", str(static_path)]))
+    if not bash_path:
+        results.append(check_record("Static checks (Bash, ShellCheck, Ansible)", "BLOCKED", bash_detail))
+    elif static_path.is_file():
+        results.append(run_command("Static checks (Bash, ShellCheck, Ansible)", [bash_path, str(static_path)]))
     else:
         results.append(check_record("Static checks", "FAIL", f"Static check script missing: {static_path}"))
     tests = discovered_unit_tests(config)
     if not tests:
         results.append(check_record("Unit test discovery", "FAIL", "No unit tests were discovered."))
     for path in tests:
-        command = ["bash", str(path)] if path.suffix == ".sh" else [sys.executable, str(path)]
+        if path.suffix == ".sh" and not bash_path:
+            results.append(check_record(f"Unit test: {path.name}", "BLOCKED", bash_detail))
+            continue
+        command = [bash_path, str(path)] if path.suffix == ".sh" else [sys.executable, str(path)]
         results.append(run_command(f"Unit test: {path.name}", command))
     results.extend(record_optional_tools(results[0]))
     for acceptance in config.get("target_acceptance_not_run", []):

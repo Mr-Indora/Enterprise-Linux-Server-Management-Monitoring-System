@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ELSM Infrastructure Monitor</title>
+  <style>
+    :root{color-scheme:light;--ink:#182333;--muted:#64748b;--line:#e2e8f0;--paper:#f4f7fb;--blue:#1769aa;--green:#16794a;--amber:#986000;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    header{background:#10253e;color:#fff;padding:22px max(22px,calc((100vw - 1320px)/2));display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+    h1{font-size:22px;margin:0}header p{color:#cbd5e1;margin:3px 0 0}.auth{display:flex;gap:8px;align-items:center}input,select,button{font:inherit;border-radius:7px;padding:9px 11px;border:1px solid #cbd5e1}button{background:var(--blue);color:white;border:0;cursor:pointer;font-weight:600}button:hover{filter:brightness(1.1)}
+    main{max-width:1320px;margin:24px auto;padding:0 20px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.toolbar label{font-weight:600}.banner{padding:10px 13px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--muted);margin-bottom:16px}.banner.error{color:var(--red);border-color:#f0b8b4}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:white;border:1px solid var(--line);border-radius:11px;padding:16px;box-shadow:0 2px 7px #10253e0a}.metric-label{font-size:13px;color:var(--muted);font-weight:650}.metric-value{font-size:27px;font-weight:720;margin-top:4px}.metric-sub{font-size:12px;color:var(--muted)}h2{font-size:17px;margin:0 0 12px}.section{margin-top:16px}.wide{grid-column:span 2}.chart{height:200px;width:100%;display:block}.chart text{font-size:11px;fill:var(--muted)}.chart .axis{stroke:var(--line)}.chart .line-a{stroke:#1475bd;fill:none;stroke-width:2.5}.chart .line-b{stroke:#16a36a;fill:none;stroke-width:2.5}.legend{display:flex;gap:15px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1475bd;margin-right:5px}.dot.green{background:#16a36a}
+    table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.empty{color:var(--muted);padding:12px 0}.pill{display:inline-block;border-radius:99px;padding:2px 8px;font-size:11px;background:#e8eef5}.pill.active,.pill.resolved{color:var(--green);background:#e6f6ed}.pill.warning{color:var(--amber);background:#fff3d7}.pill.critical,.pill.firing,.pill.failed{color:var(--red);background:#fee9e7}.foot{color:var(--muted);font-size:12px;margin:18px 0 28px}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:span 2}}@media(max-width:560px){header{padding:18px}.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.auth{width:100%}.auth input{min-width:0;flex:1}main{padding:0 12px}}
+  </style>
+</head>
+<body>
+<header><div><h1>ELSM Infrastructure Monitor</h1><p>Live readings from the authenticated ELSM monitoring API</p></div><div class="auth"><input id="token" type="password" autocomplete="current-password" placeholder="API bearer token" aria-label="API bearer token"><button id="connect">Connect</button></div></header>
+<main>
+  <div class="toolbar"><label for="host">Host</label><select id="host" disabled><option value="">Waiting for API</option></select><button id="refresh" disabled>Refresh</button><span class="metric-sub">Auto refresh every 30 seconds</span></div>
+  <div id="banner" class="banner">Enter the API token to load live monitoring data. The token stays in this page's memory and is not saved.</div>
+  <section class="grid" aria-label="Current health">
+    <article class="card"><div class="metric-label">CPU utilization</div><div id="cpu" class="metric-value">Unavailable</div><div id="cpu-sub" class="metric-sub">Waiting for a sample</div></article>
+    <article class="card"><div class="metric-label">Memory utilization</div><div id="memory" class="metric-value">Unavailable</div><div id="memory-sub" class="metric-sub">Waiting for a sample</div></article>
+    <article class="card"><div class="metric-label">Disk utilization</div><div id="disk" class="metric-value">Unavailable</div><div id="disk-sub" class="metric-sub">Waiting for a sample</div></article>
+    <article class="card"><div class="metric-label">Host uptime</div><div id="uptime" class="metric-value">Unavailable</div><div id="updated" class="metric-sub">Waiting for a sample</div></article>
+    <article class="card wide"><h2>CPU and memory history</h2><div class="legend"><span><i class="dot"></i>CPU</span><span><i class="dot green"></i>Memory</span></div><svg id="chart" class="chart" viewBox="0 0 600 190" role="img" aria-label="CPU and memory utilization history"></svg></article>
+    <article class="card wide"><h2>Service availability</h2><div id="services" class="empty">No service data available.</div></article>
+    <article class="card wide"><h2>Host inventory</h2><div id="inventory" class="empty">No host inventory available.</div></article>
+    <article class="card wide"><h2>Active alerts</h2><div id="alerts" class="empty">No active alerts.</div></article>
+    <article class="card wide"><h2>Alert and incident history</h2><div id="incidents" class="empty">No incident history available.</div></article>
+    <article class="card wide"><h2>Backup history</h2><div id="backups" class="empty">No backup status recorded.</div></article>
+  </section>
+  <p class="foot">Read-only dashboard. It does not run commands or change host configuration. Sensitive host details remain behind the API bearer token.</p>
+</main>
+<script>
+(() => {
+  let bearer = "";
+  const $ = id => document.getElementById(id);
+  const text = (id, value) => { $(id).textContent = value; };
+  const api = async (path) => {
+    const response = await fetch(path, {headers: {Authorization: `Bearer ${bearer}`}, cache: "no-store"});
+    if (!response.ok) throw new Error(response.status === 401 ? "Authentication failed. Check the API token." : `API returned HTTP ${response.status}.`);
+    return response.json();
+  };
+  const empty = value => value == null || !Number.isFinite(Number(value));
+  const percent = value => empty(value) ? "Unavailable" : `${Number(value).toFixed(1)}%`;
+  const table = (rows, columns, target, fallback) => {
+    if (!rows.length) { $(target).textContent = fallback; return; }
+    const el = document.createElement("table"), head = document.createElement("tr");
+    columns.forEach(([label]) => { const th=document.createElement("th"); th.textContent=label; head.append(th); });
+    const thead=document.createElement("thead"); thead.append(head); el.append(thead);
+    const body=document.createElement("tbody");
+    rows.forEach(row => { const tr=document.createElement("tr"); columns.forEach(([label,key]) => { const td=document.createElement("td"); if(key==="state"){const s=document.createElement("span");s.className=`pill ${String(row[key]||"unknown")}`;s.textContent=row[key]||"unknown";td.append(s);}else{td.textContent=row[key]??"—";}tr.append(td);});body.append(tr);});
+    el.append(body); $(target).replaceChildren(el);
+  };
+  const draw = samples => {
+    const svg=$("chart"); svg.replaceChildren(); const ns="http://www.w3.org/2000/svg", W=600,H=190,L=34,R=10,T=8,B=24;
+    const axis=document.createElementNS(ns,"path");axis.setAttribute("d",`M${L} ${T}V${H-B}H${W-R}`);axis.setAttribute("class","axis");svg.append(axis);
+    [0,50,100].forEach(v=>{const y=H-B-(H-B-T)*v/100;const tx=document.createElementNS(ns,"text");tx.setAttribute("x","2");tx.setAttribute("y",String(y+4));tx.textContent=`${v}%`;svg.append(tx);});
+    const ordered=[...samples].reverse();
+    [["cpu_percent","line-a"],["memory_percent","line-b"]].forEach(([key,cls])=>{const points=ordered.map((s,i)=>s.metrics?.[key]==null?null:[L+(W-L-R)*(ordered.length<2?0:i/(ordered.length-1)),H-B-(H-B-T)*Math.max(0,Math.min(100,s.metrics[key]))/100]).filter(Boolean);if(points.length<2)return;const path=document.createElementNS(ns,"path");path.setAttribute("class",cls);path.setAttribute("d",points.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" "));svg.append(path);});
+    if(ordered.length<2){const msg=document.createElementNS(ns,"text");msg.setAttribute("x","180");msg.setAttribute("y","95");msg.textContent=ordered.length?"Collecting history; more samples needed":"No historical samples available";svg.append(msg);}
+  };
+  async function refresh() {
+    const host=$("host").value;
+    try {
+      const hosts=await api("/api/hosts");
+      if(!hosts.items?.length) throw new Error("The API is reachable, but no host inventory is available yet.");
+      const select=$("host"), old=select.value;select.replaceChildren();hosts.items.forEach(h=>{const option=document.createElement("option");option.value=h.host_id;option.textContent=h.hostname||h.host_id;select.append(option);});if(hosts.items.some(h=>h.host_id===old))select.value=old;else if(host)select.value=hosts.items[0].host_id;
+      const selected=select.value, query=selected?`?host_id=${encodeURIComponent(selected)}`:"";
+      const [current,services,incidents,backups,alerts]=await Promise.all([api(`/api/metrics/current${query}`),api(`/api/services${query}`),api(`/api/incidents?limit=25${selected?`&host_id=${encodeURIComponent(selected)}`:""}`),api(`/api/backups?limit=10${selected?`&host_id=${encodeURIComponent(selected)}`:""}`),api(`/api/alerts${query}`)]);
+      const m=current.metrics||{}, diskEntries=Object.entries(m.disks||{}), primary=diskEntries[0];
+      text("cpu",percent(m.cpu_percent)); text("cpu-sub",m.cpu_percent==null?"Waiting for the next CPU delta":"Current CPU use");
+      text("memory",percent(m.memory_percent)); text("memory-sub",m.memory_used_bytes==null?"Unavailable":"Measured from /proc/meminfo");
+      text("disk",primary?percent(primary[1].percent):"Unavailable"); text("disk-sub",primary?`${primary[0]} · ${primary[1].used_bytes} / ${primary[1].total_bytes} bytes`:"No configured filesystem data");
+      const up=m.uptime_seconds;text("uptime",empty(up)?"Unavailable":`${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h`);text("updated",`Updated ${current.timestamp||"—"}`);
+      const history=await api(`/api/metrics/history?host_id=${encodeURIComponent(current.host_id)}&limit=60`);
+      draw(history.items||[]);table(services.items||[],[["Service","service"],["State","state"],["Observed","timestamp"]],"services","No configured services have been observed.");
+      table(hosts.items.map(h=>({...h,state:h.host_id===current.host_id?"online":"known"})),[["Host","hostname"],["State","state"],["Last sample","latest_sample"]],"inventory","No hosts registered.");
+      table(alerts.items||[],[["Metric","metric"],["Severity","severity"],["Value","value"],["Since","first_seen"]],"alerts","No active alerts.");
+      table(incidents.items||[],[["Incident","title"],["Severity","severity"],["State","status"],["Opened","created_at"],["Resolved","resolved_at"]],"incidents","No incident history.");
+      table(backups.items||[],[["State","state"],["Time","ts"],["Detail","detail"]],"backups","No backup status has been recorded.");
+      const errCount=current.collector_errors?.length||0;$("banner").className="banner";text("banner",`${current.hostname||current.host_id} · ${errCount?`${errCount} collector warning(s)`:"Collectors reporting"} · refreshed ${new Date().toLocaleTimeString()}`);
+    } catch(error) { $("banner").className="banner error";text("banner",error.message); }
+  }
+  $("connect").addEventListener("click",async()=>{bearer=$("token").value.trim();if(!bearer){text("banner","Enter the API bearer token.");return;}$("host").disabled=false;$("refresh").disabled=false;await refresh();});
+  $("refresh").addEventListener("click",refresh);$("host").addEventListener("change",refresh);
+  window.addEventListener("beforeunload",()=>{bearer="";});setInterval(()=>{if(bearer)refresh();},30000);
+})();
+</script>
+</body>
+</html>

@@ -48,6 +48,13 @@
         "REVIEW REQUIRED": 0
       }
     },
+    "github_actions": {
+      "status": "PASS",
+      "run_id": 49135289582,
+      "head_commit": "528728c3a92f46e92e4b36bbffc0f6b61bad588c",
+      "url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49135289582",
+      "job_steps_succeeded": 7
+    },
     "validate": "BLOCKED: requires RHEL 9 target",
     "status": "BLOCKED: requires RHEL 9 target",
     "shellcheck": "NOT RUN: unavailable",
@@ -57,7 +64,7 @@
   "limitations": [
     "No Linux/Bash test execution in a Linux runtime.",
     "No systemd, SELinux, firewalld, LVM, XFS or second-host integration.",
-    "No GitHub Actions run or production deployment evidence.",
+    "No RHEL target acceptance or production deployment evidence.",
     "Benchmark measurements varied widely; they do not support a performance conclusion."
   ]
 }

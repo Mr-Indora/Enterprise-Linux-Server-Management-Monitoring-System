@@ -1,7 +1,7 @@
 {
   "snapshot": "feature/enterprise-grade-v2 working tree",
-  "total_points": 71.5,
-  "rating_out_of_10": 7.15,
+  "total_points": 72.0,
+  "rating_out_of_10": 7.2,
   "confidence": "medium-low",
   "scores": [
     {
@@ -54,9 +54,9 @@
     },
     {
       "category": "Testing and CI/CD",
-      "score": 7,
+      "score": 7.5,
       "maximum": 10,
-      "evidence": "Existing tests; Python suite and shell syntax verified; CI workflow added but not run on GitHub."
+      "evidence": "19 Python tests pass locally; hosted Ubuntu workflow run 2 passed; RHEL acceptance remains unavailable."
     },
     {
       "category": "Performance and scalability",

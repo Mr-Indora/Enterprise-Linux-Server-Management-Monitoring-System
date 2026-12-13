@@ -3,7 +3,7 @@
   "baseline_commit": "125d8f22162f84a71eb5b3b66bf2378bc4ea7219",
   "inventory_snapshot": "feature branch working tree before commit; generated files under reports/ excluded",
   "file_count": 98,
-  "total_bytes": 15207526,
+  "total_bytes": 15207799,
   "implementation_candidate_count": 21,
   "implementation_candidate_lines": 2411,
   "languages_and_formats": [
@@ -70,8 +70,8 @@
     },
     {
       "path": "docs/engineering-audit.md",
-      "bytes": 9631,
-      "sha256": "fdcf025552c13d51720810b10d743889fe50885fcef69c56124f55ffbd6072d0"
+      "bytes": 9904,
+      "sha256": "21330982108ee12dc4d9fb28158362aa8ab333a28f1a5b039a4aa676fc32c315"
     },
     {
       "path": "docs/evidence/Backup Workflow Tests Passed.png",

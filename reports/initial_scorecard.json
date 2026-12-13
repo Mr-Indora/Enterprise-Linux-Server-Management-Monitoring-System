@@ -56,7 +56,7 @@
       "category": "Testing and CI/CD",
       "score": 6,
       "maximum": 10,
-      "evidence": "Existing tests; Python suite and shell syntax verified; CI workflow added but not run on GitHub."
+      "evidence": "19 Python tests pass locally; hosted Ubuntu workflow run 2 passed; RHEL acceptance remains unavailable."
     },
     {
       "category": "Performance and scalability",

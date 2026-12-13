@@ -34,7 +34,7 @@ ELSM favors a small modular monolith and operator-reviewed host changes over an 
 - Built a modular RHEL 9 administration lab spanning local identity and permissions, LVM/XFS verification, Apache, optional NFS, firewalld/SELinux review, backup and health reporting.
 - Added Python CLI safeguards for a default 180-second subprocess timeout, repository-scoped configuration paths, and explicit blocked reporting when Bash cannot start.
 - Added regression coverage for timeout handling, Linux absolute path validation, and missing Bash; verified 19 Python tests and Python compilation on Python 3.12.16.
-- Added a read-only GitHub Actions workflow for Python, Bash syntax, and portable non-root shell tests; workflow execution on GitHub is pending.
+- Added a read-only GitHub Actions workflow for Python, Bash syntax, and portable non-root shell tests; the hosted Ubuntu job passed, while RHEL acceptance remains pending.
 - Documented a RHEL acceptance checklist and evidence boundary; no target deployment, production readiness, formal compliance, or performance gain is claimed.
 
 ## LinkedIn project description

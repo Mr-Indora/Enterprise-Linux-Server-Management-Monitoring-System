@@ -40,10 +40,10 @@ The initial portable run on Windows exposed two tooling/environment mismatches. 
 | Security / 10 | 8.0 | 8.0 | Fail-safe defaults, least-privilege intent, guarded storage, no automatic security weakening; no live security acceptance. |
 | Reliability / 10 | 6.5 | 7.5 | Backup/restore fixtures and safe reporting; added subprocess timeout; RHEL recovery not run. |
 | Monitoring / 10 | 5.5 | 5.5 | Local threshold health report only; no history, alert routing, or central metrics platform. |
-| Testing / 10 | 6.0 | 7.0 | Existing component fixtures; Python CLI suite verified locally; CI added; Bash and target acceptance blocked here. |
+| Testing / 10 | 6.0 | 7.5 | 19 Python tests pass locally; hosted Ubuntu workflow run 2 passed all seven steps; RHEL acceptance remains unavailable. |
 | Performance / 5 | 2.0 | 2.0 | A plan-only benchmark was attempted, but its variance and Windows-only workload make it inconclusive. |
 | Documentation / 5 | 4.0 | 4.0 | Broad docs and limitation notes; audit adds execution boundary and verified results. |
-| **Total / 100** | **68.5** | **71.5** | **Initial 6.85/10; final 7.15/10. Confidence: medium-low because RHEL and privileged workflows were unavailable.** |
+| **Total / 100** | **68.5** | **72.0** | **Initial 6.85/10; final 7.2/10. Confidence: medium-low because RHEL and privileged workflows were unavailable.** |
 
 These are repository-scope engineering judgments, not production certification. The improvement is modest and tied to verifiable code, tests, and CI changes; unsupported infrastructure features were not scored as implemented.
 
@@ -64,11 +64,12 @@ These are repository-scope engineering judgments, not production certification. 
 | Bash syntax | PASS | 14/14 Bash scripts parsed by Git for Windows `sh.exe -n`; this is syntax evidence, not execution of their Linux behavior. |
 | `elsm plan` | PASS | 10 review-required plan entries; no host commands or changes. |
 | `elsm all --profile test` | BLOCKED / NOT RUN | Exit 3: 1 Python test passed, 7 Bash checks blocked because WSL cannot start, 7 optional/target checks not run, 0 failures. |
+| GitHub Actions portable workflow | PASS | Run 2 on PR #1, head `528728c`; all seven job steps succeeded. [Run details](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49135289582). |
 | `elsm validate` / `status` | BLOCKED | Correctly requires the RHEL 9 target. |
 | ShellCheck / Ansible | NOT RUN | Not installed. |
 | Target VM acceptance | NOT RUN | No RHEL VM, second host, or systemd/firewalld/SELinux/LVM/XFS test target available. |
 
-The 3.060 s Python test duration is a single test-run observation, not a benchmark. No before/after performance claim is made. No coverage percentage is claimed because a coverage tool and Linux CI execution were unavailable.
+The 3.060 s Python test duration is a single test-run observation, not a benchmark. No before/after performance claim is made. No coverage percentage is claimed because a coverage tool was unavailable. The hosted CI run verifies only the portable checks listed in the workflow.
 
 ## Remaining high-priority work
 

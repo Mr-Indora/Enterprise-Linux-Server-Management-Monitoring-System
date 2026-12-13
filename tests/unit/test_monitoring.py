@@ -1,0 +1,256 @@
+import http.client
+import json
+import os
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
+
+from elsm.monitoring.alerts import evaluate_alerts
+from elsm.monitoring.api import create_server
+from elsm.monitoring.collectors import SystemCollector
+from elsm.monitoring.config import MonitoringConfig, Threshold
+from elsm.monitoring.engine import MonitoringEngine
+from elsm.monitoring.store import MetricsStore
+
+
+class MonitoringConfigTests(unittest.TestCase):
+    def test_config_defaults_and_threshold_validation(self):
+        config = MonitoringConfig.from_dict({"thresholds": {"cpu_percent": {"warning": 70, "critical": 90}}})
+        self.assertEqual(config.interval_seconds, 60)
+        self.assertEqual(config.thresholds["cpu_percent"], Threshold(70, 90))
+
+    def test_config_rejects_unknown_fields_bad_services_and_bad_threshold_order(self):
+        with self.assertRaises(ValueError):
+            MonitoringConfig.from_dict({"run_shell": True})
+        with self.assertRaises(ValueError):
+            MonitoringConfig.from_dict({"services": ["../../etc/passwd"]})
+        with self.assertRaises(ValueError):
+            MonitoringConfig.from_dict({"thresholds": {"cpu_percent": {"warning": 90, "critical": 80}}})
+        with self.assertRaises(ValueError):
+            MonitoringConfig.from_dict({"interval_seconds": True})
+        with self.assertRaises(ValueError):
+            MonitoringConfig.from_dict({"thresholds": {"cpu_percent": {"warning": float("nan"), "critical": 90}}})
+
+
+class CollectorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "net").mkdir()
+        (self.root / "123").mkdir()
+        (self.root / "123" / "status").write_text("Name:\tworker\nVmRSS:\t20 kB\n")
+        self.write_proc(100, 30, 1000)
+        self.collector = SystemCollector(str(self.root), (self.temp.name,), ("demo.service",))
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_proc(self, cpu_total, idle, rx):
+        (self.root / "stat").write_text(f"cpu  {cpu_total-idle} 0 0 {idle} 0 0 0 0 0 0\n")
+        (self.root / "meminfo").write_text("MemTotal: 1000 kB\nMemAvailable: 250 kB\n")
+        (self.root / "loadavg").write_text("1.25 0.75 0.5 1/20 10\n")
+        (self.root / "uptime").write_text("3601.5 0\n")
+        (self.root / "net" / "dev").write_text(
+            "Inter-| Receive | Transmit\n face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\n"
+            f"  eth0: {rx} 0 0 0 0 0 0 0 {rx*2} 0 0 0 0 0 0 0\n"
+            "    lo: 999 0 0 0 0 0 0 0 999 0 0 0 0 0 0 0\n")
+
+    @mock.patch("elsm.monitoring.collectors.subprocess.run")
+    def test_collects_system_metrics_and_service_status_independently(self, run):
+        run.return_value.returncode = 0
+        with mock.patch("elsm.monitoring.collectors.time.monotonic", side_effect=[0.0, 0.1, 1.9, 2.1]):
+            first = self.collector.collect()
+            self.write_proc(200, 90, 1400)
+            second = self.collector.collect()
+        self.assertIsNone(first["metrics"]["cpu_percent"])
+        self.assertEqual(first["metrics"]["memory_percent"], 75.0)
+        self.assertEqual(first["metrics"]["load_1m"], 1.25)
+        self.assertEqual(first["metrics"]["uptime_seconds"], 3601.5)
+        self.assertEqual(first["metrics"]["process_count"], 1)
+        self.assertEqual(first["metrics"]["top_processes_by_rss"][0]["name"], "worker")
+        self.assertEqual(first["services"]["demo.service"], "active")
+        self.assertGreater(second["metrics"]["cpu_percent"], 0)
+        self.assertEqual(second["metrics"]["network_rx_bytes_per_second"], 200.0)
+        self.assertEqual(second["metrics"]["network_tx_bytes_per_second"], 400.0)
+        run.assert_called_with(["systemctl", "is-active", "--quiet", "demo.service"],
+                               stdin=mock.ANY, stdout=mock.ANY, stderr=mock.ANY,
+                               check=False, timeout=3)
+
+    @mock.patch("elsm.monitoring.collectors.subprocess.run", side_effect=FileNotFoundError("systemctl missing"))
+    def test_missing_systemctl_is_unknown_without_losing_other_metrics(self, _run):
+        sample = self.collector.collect()
+        self.assertEqual(sample["services"]["demo.service"], "unknown")
+        self.assertTrue(any(error["collector"] == "service:demo.service" for error in sample["collector_errors"]))
+        self.assertIsNotNone(sample["metrics"]["memory_percent"])
+
+    def test_missing_proc_files_are_reported_per_collector(self):
+        collector = SystemCollector(str(self.root / "missing"), (self.temp.name,), ())
+        sample = collector.collect()
+        self.assertIsNone(sample["metrics"]["cpu_percent"])
+        self.assertTrue(any(error["collector"] == "cpu" for error in sample["collector_errors"]))
+
+
+class StoreAndAlertTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = MetricsStore(str(Path(self.temp.name) / "metrics.sqlite3"))
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def sample(self, timestamp, cpu=50, errors=None):
+        return {"timestamp": timestamp, "host_id": "node-a", "hostname": "node-a", "platform": "Linux test",
+                "metrics": {"cpu_percent": cpu, "memory_percent": 40, "uptime_seconds": 100},
+                "services": {"sshd.service": "active"}, "collector_errors": errors or [], "duration_ms": 4}
+
+    def evaluate(self, sample, rules, cooldown=300):
+        self.store.record_sample(sample)
+        evaluate_alerts(self.store, sample, rules, cooldown)
+
+    def test_schema_history_services_backup_and_retention(self):
+        self.store.record_sample(self.sample("2026-01-01T00:00:00+00:00"))
+        self.store.record_sample(self.sample("2026-01-01T00:01:00+00:00", 60))
+        self.assertEqual(self.store.latest("node-a")["metrics"]["cpu_percent"], 60)
+        self.assertEqual(len(self.store.history("node-a", 1)), 1)
+        self.assertEqual(self.store.services("node-a")[0]["state"], "active")
+        self.store.record_backup("node-a", "success", "checksum verified", "2026-01-01T00:02:00+00:00")
+        self.assertEqual(self.store.backups("node-a")[0]["state"], "success")
+        removed = self.store.purge_before("2026-01-01T00:00:30+00:00")
+        self.assertEqual(removed["metric_samples"], 1)
+        with self.store.transaction() as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+
+    def test_concurrent_writers_preserve_all_samples(self):
+        def write(i):
+            ts = f"2026-01-01T00:{i // 60:02d}:{i % 60:02d}+00:00"
+            self.store.record_sample(self.sample(ts, i % 100))
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(write, range(64)))
+        self.assertEqual(len(self.store.history("node-a", limit=100)), 64)
+
+    def test_warning_deduplication_escalation_recovery_and_notifications(self):
+        rules = {"cpu_percent": Threshold(70, 90)}
+        self.evaluate(self.sample("2026-01-01T00:00:00+00:00", 75), rules, 300)
+        self.assertEqual(self.store.alerts("node-a")[0]["severity"], "warning")
+        self.evaluate(self.sample("2026-01-01T00:01:00+00:00", 76), rules, 300)
+        with self.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM incidents").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT count(*) FROM notification_events").fetchone()[0], 1)
+        self.evaluate(self.sample("2026-01-01T00:02:00+00:00", 95), rules, 300)
+        self.assertEqual(self.store.alerts("node-a")[0]["severity"], "critical")
+        self.assertEqual({i["status"] for i in self.store.incidents()}, {"open", "resolved"})
+        self.evaluate(self.sample("2026-01-01T00:03:00+00:00", 20), rules, 300)
+        self.assertEqual(self.store.alerts("node-a"), [])
+        self.assertEqual(self.store.incidents()[0]["status"], "resolved")
+        with self.store.transaction() as db:
+            events = [row[0] for row in db.execute("SELECT event FROM notification_events ORDER BY id")]
+        self.assertIn("recovery", events)
+
+    def test_missing_sample_metric_does_not_falsely_recover_alert(self):
+        rules = {"cpu_percent": Threshold(70, 90)}
+        self.evaluate(self.sample("2026-01-01T00:00:00+00:00", 80), rules, 300)
+        sample = self.sample("2026-01-01T00:01:00+00:00", 0)
+        sample["metrics"]["cpu_percent"] = None
+        self.evaluate(sample, rules, 300)
+        self.assertEqual(len(self.store.alerts("node-a")), 1)
+
+    def test_service_failure_and_recovery_lifecycle(self):
+        sample = self.sample("2026-01-01T00:00:00+00:00")
+        sample["services"] = {"sshd.service": "inactive"}
+        self.evaluate(sample, {}, 300)
+        self.assertEqual(self.store.alerts("node-a")[0]["metric"], "service:sshd.service")
+        sample["timestamp"] = "2026-01-01T00:01:00+00:00"
+        sample["services"]["sshd.service"] = "active"
+        self.evaluate(sample, {}, 300)
+        self.assertEqual(self.store.alerts("node-a"), [])
+        self.assertEqual(self.store.incidents()[0]["status"], "resolved")
+
+
+class EngineAndApiTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = MetricsStore(str(Path(self.temp.name) / "api.sqlite3"))
+        self.config = MonitoringConfig.from_dict({"disk_paths": [self.temp.name]})
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_engine_records_sample_and_survives_collector_exception(self):
+        class Collector:
+            def collect(inner_self):
+                return {"timestamp": "2026-01-01T00:00:00+00:00", "host_id": "node-a", "hostname": "node-a",
+                        "platform": "Linux", "metrics": {"cpu_percent": 10}, "services": {},
+                        "collector_errors": [], "duration_ms": 1}
+        engine = MonitoringEngine(self.config, self.store, Collector())
+        engine.collect_once()
+        self.assertEqual(self.store.latest("node-a")["metrics"]["cpu_percent"], 10)
+        class Broken:
+            def collect(inner_self):
+                raise RuntimeError("fixture collector error")
+        failed = MonitoringEngine(self.config, self.store, Broken()).collect_once()
+        self.assertEqual(failed["collector_errors"][0]["collector"], "engine")
+        self.assertEqual(self.store.health()["status"], "degraded")
+
+    def test_api_auth_validation_pagination_metrics_and_dashboard(self):
+        sample = {"timestamp": "2026-01-01T00:00:00+00:00", "host_id": "node-a", "hostname": "node-a",
+                  "platform": "Linux", "metrics": {"cpu_percent": 42, "memory_percent": 50, "uptime_seconds": 10,
+                  "disks": {"root": {"percent": 20}}}, "services": {}, "collector_errors": [], "duration_ms": 1}
+        self.store.record_sample(sample)
+        token = "t" * 32
+        server = create_server("127.0.0.1", 0, self.store, token)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        port = server.server_address[1]
+        def request(path, auth=True, method="GET"):
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            headers = {"Authorization": f"Bearer {token}"} if auth else {}
+            connection.request(method, path, headers=headers)
+            response = connection.getresponse()
+            body = response.read()
+            status, content = response.status, response.getheader("Content-Type")
+            connection.close()
+            return status, content, body
+        try:
+            self.assertEqual(request("/api/hosts", auth=False)[0], 401)
+            status, _, body = request("/api/metrics/current?host_id=node-a")
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)["metrics"]["cpu_percent"], 42)
+            host_inventory = json.loads(request("/api/hosts")[2])["items"]
+            self.assertEqual(host_inventory[0]["latest_sample"], sample["timestamp"])
+            self.assertEqual(request("/api/metrics/history?host_id=node-a&limit=999")[0], 400)
+            status, content, body = request("/metrics")
+            self.assertEqual(status, 200)
+            self.assertIn("text/plain", content)
+            self.assertIn(b'elsm_cpu_percent{host="node-a"} 42', body)
+            status, _, page = request("/")
+            self.assertEqual(status, 200)
+            self.assertIn(b"Infrastructure Monitor", page)
+            self.assertIn(b'nonce="', page)
+            csp_connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            csp_connection.request("GET", "/")
+            csp_response = csp_connection.getresponse()
+            csp = csp_response.getheader("Content-Security-Policy", "")
+            csp_response.read()
+            csp_connection.close()
+            self.assertIn("nonce-", csp)
+            self.assertNotIn("unsafe-inline", csp)
+            self.assertEqual(request("/openapi.json", auth=False)[0], 200)
+            self.assertEqual(request("/api/hosts", method="POST")[0], 405)
+            self.assertEqual(request("/%2e%2e/etc/passwd")[0], 404)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
+    def test_api_refuses_weak_token_and_plaintext_remote_bind(self):
+        with self.assertRaises(ValueError):
+            create_server("127.0.0.1", 0, self.store, "short")
+        with self.assertRaises(ValueError):
+            create_server("0.0.0.0", 0, self.store, "x" * 32)
+
+
+if __name__ == "__main__":
+    unittest.main()

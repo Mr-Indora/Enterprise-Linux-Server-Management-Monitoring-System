@@ -36,7 +36,7 @@ The score is calculated as the category points above (first nine categories out 
 
 ## Verified versus unverified
 
-Ubuntu GitHub Actions run 31 passed all 19 workflow steps on implementation commit `ee6f4fb15952379d5e1b13cfc1a2eb1124eb1b76`. It verified source compilation, Python tests, live local collector/storage, bounded monitoring benchmark, dashboard screenshot, observability Compose validation/runtime, ShellCheck and portable Bash tests. The run links, actual 90% line coverage, benchmark summaries and known earlier CI failures are recorded in `phase3_test_results.json` and `phase3_benchmark_report.md`; coverage JSON/XML/HTML are uploaded by the follow-up evidence workflow. The final evidence-only commit will be revalidated in CI before delivery.
+Ubuntu GitHub Actions run 31 passed all 19 workflow steps on implementation commit `ee6f4fb15952379d5e1b13cfc1a2eb1124eb1b76`. The evidence commit `065949366b4406f81ce5a687d31a29def00ac241` then passed both push run 33 and PR run 34; these checks include the new coverage JSON/XML/HTML artifact. The workflow verified source compilation, Python tests, live local collector/storage, bounded monitoring benchmark, dashboard screenshot, observability Compose validation/runtime, ShellCheck and portable Bash tests. The run links, actual 90% line coverage, benchmark summaries and known earlier CI failures are recorded in `phase3_test_results.json` and `phase3_benchmark_report.md`.
 
 RHEL 9 deployment remains **BLOCKED** by the lack of a disposable RHEL 9 VM. The acceptance suite is delivered for an owner-run EL host. No actual external multi-host delivery, webhook notification, backup restore, Ansible application, or Colab execution is claimed. Synthetic host rows are workload fixtures only.
 

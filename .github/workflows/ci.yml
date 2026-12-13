@@ -62,11 +62,17 @@ jobs:
           docker compose -f compose.yml up -d
           for attempt in $(seq 1 45); do
             if curl -fsS http://127.0.0.1:9090/-/ready >/dev/null && \
-               curl -fsS http://127.0.0.1:3000/api/health >/dev/null && \
+               curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1 && \
                curl -fsS http://127.0.0.1:9093/-/ready >/dev/null; then break; fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:9090/api/v1/targets > "$RUNNER_TEMP/elsm-targets.json"
+          node_ready=0
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:9090/api/v1/targets > "$RUNNER_TEMP/elsm-targets.json"
+            if python -c 'import json,sys; d=json.load(open(sys.argv[1])); n=[t for t in d["data"]["activeTargets"] if t["labels"].get("job")=="node"]; raise SystemExit(0 if n and all(t["health"]=="up" for t in n) else 1)' "$RUNNER_TEMP/elsm-targets.json" >/dev/null 2>&1; then node_ready=1; break; fi
+            sleep 2
+          done
+          test "$node_ready" -eq 1
           python -c 'import json,sys; d=json.load(open(sys.argv[1])); n=[t for t in d["data"]["activeTargets"] if t["labels"].get("job")=="node"]; assert n and all(t["health"]=="up" for t in n), n; print("Prometheus node target: up")' "$RUNNER_TEMP/elsm-targets.json"
           curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=node_memory_MemTotal_bytes' > "$RUNNER_TEMP/elsm-query.json"
           python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"]=="success" and d["data"]["result"], d; print("Prometheus host metrics query: passed")' "$RUNNER_TEMP/elsm-query.json"

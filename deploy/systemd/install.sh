@@ -73,4 +73,3 @@ fi
 mapfile -t old_backups < <(find /opt -mindepth 1 -maxdepth 1 -type d -name 'elsm.rollback.*' -printf '%T@ %p\n' | sort -rn | awk 'NR > 3 {sub(/^[^ ]+ /, ""); print}')
 if ((${#old_backups[@]})); then rm -rf -- "${old_backups[@]}"; fi
 printf 'PASS: installed and started ELSM services. Prior application backup: %s\n' "${backup:-none}"
-

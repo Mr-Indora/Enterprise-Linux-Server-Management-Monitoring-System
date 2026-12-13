@@ -13,4 +13,3 @@ if (( purge )); then
 else
   echo "PASS: services and application removed; /etc/elsm and /var/lib/elsm retained."
 fi
-

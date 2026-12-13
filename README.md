@@ -305,3 +305,6 @@ This repository includes a `LICENSE` file. Review it before redistributing the p
 The [engineering audit](docs/engineering-audit.md) records verified portable checks, the weighted scorecard, environment limits, and outstanding RHEL acceptance. Full RHEL deployment and privileged integration remain to be run on the disposable target VM.
 
 The [`reports/` directory](reports/final_engineering_report.md) also contains the repository inventory, initial/final scorecards, test outcomes, gap list, benchmark observations, security review, RHEL acceptance checklist, resume bullets, and interview preparation.
+## Monitoring v2
+
+The Linux monitoring engine, API, dashboard, and optional Prometheus stack are documented in [docs/monitoring-v2.md](docs/monitoring-v2.md). The monitoring components use only the Python standard library; Prometheus/Grafana are optional containerized integrations.

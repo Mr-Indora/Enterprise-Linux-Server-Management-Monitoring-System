@@ -1,0 +1,18 @@
+{
+  "interval_seconds": 60,
+  "retention_days": 30,
+  "cooldown_seconds": 300,
+  "max_workers": 8,
+  "database": "/var/lib/elsm/monitoring.sqlite3",
+  "proc_root": "/proc",
+  "disk_paths": ["/"],
+  "services": [],
+  "thresholds": {
+    "cpu_percent": {"warning": 80, "critical": 95},
+    "memory_percent": {"warning": 80, "critical": 95},
+    "disk_percent": {"warning": 80, "critical": 95},
+    "inode_percent": {"warning": 80, "critical": 95},
+    "load_1m": {"warning": 4, "critical": 8}
+  }
+}
+

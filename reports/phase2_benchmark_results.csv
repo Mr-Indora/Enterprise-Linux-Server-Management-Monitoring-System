@@ -1,0 +1,4 @@
+workload,revision,runs,median_ms,p95_ms,min_ms,max_ms,environment,notes
+safe plan CLI,main 125d8f22162f84a71eb5b3b66bf2378bc4ea7219,25,64.10,64.27,63.94,64.27,"GitHub-hosted Ubuntu 26.04.1, Python 3.12.16",10 static plan entries with temporary report and log writes; alternating randomized order
+safe plan CLI,feature 243ce1b6477b4d5aaa5f4c36efb4c80be2c2acb0,25,64.06,64.19,63.94,64.35,"GitHub-hosted Ubuntu 26.04.1, Python 3.12.16",10 static plan entries with temporary report and log writes; alternating randomized order
+

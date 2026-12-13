@@ -1,0 +1,31 @@
+name: portable-quality
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  portable-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Compile Python entry points
+        run: python -m py_compile bin/elsm tests/unit/test_automation_cli.py
+      - name: Run Python CLI tests
+        run: python tests/unit/test_automation_cli.py
+      - name: Validate Bash syntax and optional integrations
+        run: bash tests/static/check-shell.sh
+      - name: Run portable Bash unit tests
+        run: |
+          bash tests/unit/test-config-validation.sh
+          bash tests/unit/test-health-thresholds.sh
+          bash tests/unit/test-storage-validation.sh

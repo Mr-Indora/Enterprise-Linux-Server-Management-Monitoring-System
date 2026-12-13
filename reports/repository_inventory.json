@@ -1,0 +1,512 @@
+{
+  "repository": "Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System",
+  "baseline_commit": "125d8f22162f84a71eb5b3b66bf2378bc4ea7219",
+  "inventory_snapshot": "feature branch working tree before commit; generated files under reports/ excluded",
+  "file_count": 98,
+  "total_bytes": 15207526,
+  "implementation_candidate_count": 21,
+  "implementation_candidate_lines": 2411,
+  "languages_and_formats": [
+    "Bash",
+    "Python",
+    "JSON",
+    "YAML",
+    "systemd unit files",
+    "Markdown"
+  ],
+  "required_python_dependencies": [],
+  "unit_test_files": 7,
+  "integration_check_files": 2,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 19,
+      "sha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 880,
+      "sha256": "220b0bb9cd6a940c592fb561bff740ec321995d5b9f23c9c2ee9543faf2d13de"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 587,
+      "sha256": "bedbb85af94d0b5b4fba8da5e0df857396eb198ba2f283f095aa0f0677fabb74"
+    },
+    {
+      "path": "bin/elsm",
+      "bytes": 29016,
+      "sha256": "b35cd543ef0348596c59cf19e53f27a3d2041a930f2b556ab519ea34520d0136"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 657,
+      "sha256": "ef3b36981abd7d4246f674c94e6a57874d89345cae36e2b5f3de0c378059f537"
+    },
+    {
+      "path": "config/automation.json",
+      "bytes": 4136,
+      "sha256": "1493e664bbc2f1f7f53bdf3d4f8a1c075b84713a124eb8dc3cad1cab08591ed8"
+    },
+    {
+      "path": "docs/architecture.md",
+      "bytes": 1845,
+      "sha256": "9ac17788c988666320f2692b52695838fe600406deedf4c5d33ebcda17bbfb37"
+    },
+    {
+      "path": "docs/automation-guide.md",
+      "bytes": 7042,
+      "sha256": "d6818b4477b40a9eaafd4d4ed03f6565c634280743793559a831a446a6224e0e"
+    },
+    {
+      "path": "docs/backup-restore-runbook.md",
+      "bytes": 1321,
+      "sha256": "4224b4292ce09e8674dc228523ae590e0466745fea683e377033160bbfba06a2"
+    },
+    {
+      "path": "docs/decisions/ADR-0001-baseline-architecture.md",
+      "bytes": 928,
+      "sha256": "54cd98fa1ce3191045500712c5d16260dd72624b58cc5739656584da4dbd433a"
+    },
+    {
+      "path": "docs/engineering-audit.md",
+      "bytes": 9631,
+      "sha256": "fdcf025552c13d51720810b10d743889fe50885fcef69c56124f55ffbd6072d0"
+    },
+    {
+      "path": "docs/evidence/Backup Workflow Tests Passed.png",
+      "bytes": 1784679,
+      "sha256": "568072c0408f66af3dd4455eb8a580136f09403c849870703c3e555d8f68570d"
+    },
+    {
+      "path": "docs/evidence/ELSM Apache Dashboard on RHEL.png",
+      "bytes": 1771792,
+      "sha256": "845f148e9bf6885c432f0cef4915cb5dca9d53f11fd063ee1210b5d858709e2c"
+    },
+    {
+      "path": "docs/evidence/ELSM Storage Verification Dashboard.png",
+      "bytes": 1827703,
+      "sha256": "d330325c19d972a75d8bf3cd223ff17f1338de615383026c7a04f35277d4dc12"
+    },
+    {
+      "path": "docs/evidence/ELSM System Health Report Terminal.png",
+      "bytes": 1621240,
+      "sha256": "ba94a37bb181977a76c1c47e1c5b5b15b079ac644eeb36da47006d3dc81ed346"
+    },
+    {
+      "path": "docs/evidence/evidence-index.md",
+      "bytes": 1108,
+      "sha256": "8df8a832008758f49a91e4739aea33200e1e0bd39adc530763f73df8e30e9540"
+    },
+    {
+      "path": "docs/evidence/Linux Health Threshold Test Results.png",
+      "bytes": 1432456,
+      "sha256": "23e14ee1f91ce738764cc7c1180ae07ef900e09a72f972433a8f8014949a8e14"
+    },
+    {
+      "path": "docs/evidence/Linux Terminal Configuration Tests Passed.png",
+      "bytes": 1670172,
+      "sha256": "b0e4b211d3c247b6a250aa1a0749fa5a4c14f399470df499b1c2f3ef881bf3d5"
+    },
+    {
+      "path": "docs/evidence/Linux Terminal Shell Checks Passed.png",
+      "bytes": 1616389,
+      "sha256": "7d335c1b144215ec5961e6b24d73f70e2f8b302924dd07715466602b23c86019"
+    },
+    {
+      "path": "docs/evidence/README.md",
+      "bytes": 334,
+      "sha256": "63497bd19a3c021297bde82a216940b00bc434cf2edf33601176c2149af9970d"
+    },
+    {
+      "path": "docs/evidence/RHEL 9.6 Terminal System Showcase.png",
+      "bytes": 1608378,
+      "sha256": "273d9a00f543eab3d16b24e2be98e03f28773e32c5e79f3d455a0e5a7af03a3f"
+    },
+    {
+      "path": "docs/evidence/Storage Validation Tests Passing.png",
+      "bytes": 1598837,
+      "sha256": "c9157614b0861c313f2b44054c349668a004d9c51d301dd8566e8200d58bc3f2"
+    },
+    {
+      "path": "docs/incident-drills.md",
+      "bytes": 1899,
+      "sha256": "013cee075793be710401cec72b6b95ed6e2007bb1c2e5394aecc59ba9f18586f"
+    },
+    {
+      "path": "docs/network-plan.md",
+      "bytes": 1247,
+      "sha256": "bc78a90811eaf5c6660732c980a52b53646d1afcb2ccadc0a4743a6f7c44715c"
+    },
+    {
+      "path": "docs/operations-runbook.md",
+      "bytes": 1951,
+      "sha256": "bb86992e9dc66dd792b64e9b6a5e996b864018ded442abcefa2465fd98824863"
+    },
+    {
+      "path": "docs/requirements-traceability.md",
+      "bytes": 5412,
+      "sha256": "169a06a8f2c0363a4c153b075f3565d47fd48b349505474cfffbb79cfe1ae089"
+    },
+    {
+      "path": "docs/requirements.md",
+      "bytes": 1500,
+      "sha256": "0005b7a5b069a512f28e6907e4eac4585a48c3d77a214d1147a3719a2223531b"
+    },
+    {
+      "path": "docs/script-inventory.md",
+      "bytes": 8218,
+      "sha256": "61efb8fd0b9e763b87e8b5e59a2fc01c92f9e068ca6839bd2e4f6df9f2665aad"
+    },
+    {
+      "path": "docs/security-model.md",
+      "bytes": 2079,
+      "sha256": "f79cd59f7f02fbab36acde28a70fe79537fe15cd5250276f8fde598bbb8f48e0"
+    },
+    {
+      "path": "docs/security-review.md",
+      "bytes": 3574,
+      "sha256": "3f43281b736a8fc0ddd5f3d2dbdd7d8533e3c1cef246ca5af05794aac363be7f"
+    },
+    {
+      "path": "docs/storage-runbook.md",
+      "bytes": 2270,
+      "sha256": "7be98580d3d925f814267921a5f92bd86356c1f0e05b3d7dafdf9ae1058fca0f"
+    },
+    {
+      "path": "docs/test-plan.md",
+      "bytes": 2921,
+      "sha256": "53820c08f46186f5eec465df67a7e68ad3b160c35222f0e07861b8373a797567"
+    },
+    {
+      "path": "docs/troubleshooting.md",
+      "bytes": 1345,
+      "sha256": "14d7f2b5e914a8415b8eebf012d1ff93f53ed9d054f3ea22d6142ffcceb6a383"
+    },
+    {
+      "path": "evidence/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/local-validation-2026-10-27.txt",
+      "bytes": 2633,
+      "sha256": "05b14be08ba8a600decf46e6eb0ba325dc7c778b2452989171b47fb1d04af7f0"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 163,
+      "sha256": "3d7b3df32d2b85704a7ae474b3fac99a481e72822c275c390b55597e2842ee5e"
+    },
+    {
+      "path": "MASTER_SPEC.md",
+      "bytes": 65330,
+      "sha256": "7a17bc657a98cbbc24bb520eec41ce140b0d49483e0c3476fac7da5ab4c98ef0"
+    },
+    {
+      "path": "parts/part-01-foundation/evidence/README.md",
+      "bytes": 200,
+      "sha256": "70098e1109de96ec15d1d8b6a89d8f877169d23a36c9c9acce67361fdb201fef"
+    },
+    {
+      "path": "parts/part-01-foundation/files/change-request-template.md",
+      "bytes": 300,
+      "sha256": "32048cc44e1c9a64b049c7367d779d907ccd84951b8999b1f3140549309f2dfb"
+    },
+    {
+      "path": "parts/part-01-foundation/files/elsm-preflight",
+      "bytes": 1959,
+      "sha256": "1132bfba0cbf67a6b084d897bb91552471ac7c04b3658109bb43ae76660cf989"
+    },
+    {
+      "path": "parts/part-01-foundation/README.md",
+      "bytes": 1595,
+      "sha256": "db55dc373b19c2c355574a34f5750baa9f5678248790204dad164047c7b14bbb"
+    },
+    {
+      "path": "parts/part-01-foundation/tests/README.md",
+      "bytes": 342,
+      "sha256": "95398caa4c4a6555c5440e6047da580a1d221c77cb5637c50076cf8e5643bf0c"
+    },
+    {
+      "path": "parts/part-02-identity-access/evidence/README.md",
+      "bytes": 205,
+      "sha256": "76d511eb2cb014de22e67b893ce3bfa1b508255c85531097ff837a21c8e88cd9"
+    },
+    {
+      "path": "parts/part-02-identity-access/files/provision-identities",
+      "bytes": 5291,
+      "sha256": "2e3421d625adc09e7b2ca205b764100b7813552e5989aef56d60ebf76ba91e74"
+    },
+    {
+      "path": "parts/part-02-identity-access/README.md",
+      "bytes": 2997,
+      "sha256": "e9f75a1469f49cfdcd6c07bf14d3eca0628cc5744a522f62a9e0465cd2b8713d"
+    },
+    {
+      "path": "parts/part-02-identity-access/tests/README.md",
+      "bytes": 1115,
+      "sha256": "018181a8d088ed54fdd3e4e813866a7cdd64d7a57ddebe0260b97adf5ed5c1bc"
+    },
+    {
+      "path": "parts/part-03-storage/evidence/README.md",
+      "bytes": 209,
+      "sha256": "6e51f77fbca41fb067ae03cc258893864dec8129117ee59f58d1dd90a9d2e8fe"
+    },
+    {
+      "path": "parts/part-03-storage/files/validate-storage",
+      "bytes": 1749,
+      "sha256": "fe4b44cb2d8d7f617c400bb22d0174d82fd49fc022de01dd611b758c6c5c221d"
+    },
+    {
+      "path": "parts/part-03-storage/README.md",
+      "bytes": 4241,
+      "sha256": "1bb777a6b4a9e93137411fa25f7a4dc8cdced11cb74c3e1faa5d4d205bee536e"
+    },
+    {
+      "path": "parts/part-03-storage/tests/README.md",
+      "bytes": 417,
+      "sha256": "fcc52f625939c03136b5252b5e16207d9050cc3e21061515013c39eec4e8fd75"
+    },
+    {
+      "path": "parts/part-04-nfs/evidence/README.md",
+      "bytes": 163,
+      "sha256": "72e0ea4720073c6c94211e30e76aebec3727e12b94d1dd6eb1892cf3bb1f4eed"
+    },
+    {
+      "path": "parts/part-04-nfs/files/elsm.exports.example",
+      "bytes": 68,
+      "sha256": "a8c9697346ad2d4f0cba24c1fc49d34cbf96cda248fbafe3527d68e8cd1c750a"
+    },
+    {
+      "path": "parts/part-04-nfs/README.md",
+      "bytes": 1963,
+      "sha256": "7a7a8636604e68f2ddd4c4ad71922fb580a3e505db4429b18272ab4718a95f95"
+    },
+    {
+      "path": "parts/part-04-nfs/tests/README.md",
+      "bytes": 435,
+      "sha256": "49b3ceffb45c24f8f6abdcdb550cb14eecbfaaa41e1e7f04d55af6ad474b405d"
+    },
+    {
+      "path": "parts/part-05-web/evidence/README.md",
+      "bytes": 168,
+      "sha256": "763a5c6a0a8f99ce7d234224848928cca4ab49dae27228be6765d94922217798"
+    },
+    {
+      "path": "parts/part-05-web/files/index.html",
+      "bytes": 1810,
+      "sha256": "bc9f82044d67bb994db340dff00ac245475b8c20ef8e38c26696d3afd95c934d"
+    },
+    {
+      "path": "parts/part-05-web/README.md",
+      "bytes": 1518,
+      "sha256": "ccbbc4688580541da1924f7c8a338eb3babf6c4a7f1d573768a03c545fd493d9"
+    },
+    {
+      "path": "parts/part-05-web/tests/README.md",
+      "bytes": 371,
+      "sha256": "895b0128093ad9571c5471a040e15abee558f93b3d0532670fd125aa5866f62d"
+    },
+    {
+      "path": "parts/part-06-security/evidence/README.md",
+      "bytes": 221,
+      "sha256": "b774174b456e526d98e128a901c9a2ff107da3057ce2b653e900b8fd2616bf23"
+    },
+    {
+      "path": "parts/part-06-security/files/security-audit",
+      "bytes": 1493,
+      "sha256": "e81974bd315be7d88e68a15a7e438bfd9386b58bfba8b1eba09534ffc79aa6bf"
+    },
+    {
+      "path": "parts/part-06-security/README.md",
+      "bytes": 2742,
+      "sha256": "8e7ffd777a5adcf644f7340a55473741b6549eb3f53441cf8c6fcb437ae497a8"
+    },
+    {
+      "path": "parts/part-06-security/tests/README.md",
+      "bytes": 440,
+      "sha256": "e79ee10c94d31b6b9dd982c9f260c0fd4b9e0dfbd64592b29eff61883563e4cd"
+    },
+    {
+      "path": "parts/part-07-backup/evidence/README.md",
+      "bytes": 211,
+      "sha256": "0c70b0f23a4f1826d9b67098087ccef4a08705faa3abb3c398e38f7da4a5f60d"
+    },
+    {
+      "path": "parts/part-07-backup/files/backup.conf.example",
+      "bytes": 183,
+      "sha256": "1d0db6b6744dd0420bb67573ce98ce63436ddd9ff3601f989d68b41bc2f3f411"
+    },
+    {
+      "path": "parts/part-07-backup/files/elsm-backup",
+      "bytes": 7545,
+      "sha256": "17bbd90114c10ea2eaac86883472b49e258f1a9c4cd295e85203586bdaa55f9c"
+    },
+    {
+      "path": "parts/part-07-backup/files/elsm-backup.service",
+      "bytes": 360,
+      "sha256": "1b22eba5d0e956a51e5ff3276061cb3d2936ca52e4d30a318b8a6c79af9b727d"
+    },
+    {
+      "path": "parts/part-07-backup/files/elsm-backup.timer",
+      "bytes": 175,
+      "sha256": "224f035e37f5802c2a9a5e719e10ff7e9bd1bc6cf458f877b9ad66119c91da42"
+    },
+    {
+      "path": "parts/part-07-backup/README.md",
+      "bytes": 3974,
+      "sha256": "02d278a48257dab67684ebb8d727b2a18b66a00208988e57ab421d150828138b"
+    },
+    {
+      "path": "parts/part-07-backup/tests/README.md",
+      "bytes": 673,
+      "sha256": "1a6a099e795205f5ea6bf0078509fc3a74e5a5656800549ddeda8a55a318f43e"
+    },
+    {
+      "path": "parts/part-08-healthcheck/evidence/README.md",
+      "bytes": 170,
+      "sha256": "6906fecf47a0996056bd3b82acc0c9cfe0baa436b0fcbaaefc65508c92b5c219"
+    },
+    {
+      "path": "parts/part-08-healthcheck/files/elsm-healthcheck",
+      "bytes": 12002,
+      "sha256": "6009ae39df3a3635e48001a06cff0c596605050fee7109595013b810dd4ed876"
+    },
+    {
+      "path": "parts/part-08-healthcheck/files/healthcheck.conf.example",
+      "bytes": 272,
+      "sha256": "73d46ae376cfc4e8326d26c11fd976498c23c0bd6110c74a0af87d580f945803"
+    },
+    {
+      "path": "parts/part-08-healthcheck/README.md",
+      "bytes": 2069,
+      "sha256": "23b5e314ec220929804f16d2203643be1ea3905e68645835c7552ca116fb8e65"
+    },
+    {
+      "path": "parts/part-08-healthcheck/tests/README.md",
+      "bytes": 736,
+      "sha256": "e0098ffbf4e419fe147d8cc73a78af7ce783c225db66c81773fd8d1c71a4fe83"
+    },
+    {
+      "path": "parts/part-09-integration/evidence/README.md",
+      "bytes": 183,
+      "sha256": "b13ad349bd446c5ce2c171d6b4d359503d78db5b74de2facc554ce962fd94920"
+    },
+    {
+      "path": "parts/part-09-integration/README.md",
+      "bytes": 2130,
+      "sha256": "ecea0dbfe051e814ac3ca42bce268491db5735eec69a042270047c50261ff628"
+    },
+    {
+      "path": "parts/part-09-integration/tests/README.md",
+      "bytes": 474,
+      "sha256": "844f396456ac64f4d81575cdb9447a8bd512f57a3524a826008c4a6d9f5fb304"
+    },
+    {
+      "path": "parts/part-10-ansible-extension/ansible.cfg",
+      "bytes": 134,
+      "sha256": "0d95a4a33a8d6b1a3eeb9fffc7a0142d18509d1be13d926e8c4b7d757b1312db"
+    },
+    {
+      "path": "parts/part-10-ansible-extension/evidence/README.md",
+      "bytes": 168,
+      "sha256": "e6ca6a1dc71f21a6d213f2aefc18029b699960252e3f15dd4ddf26b96a2a9ce3"
+    },
+    {
+      "path": "parts/part-10-ansible-extension/inventory/hosts.example",
+      "bytes": 117,
+      "sha256": "cc62c09655013a04c64cbc3a6c265aada7c322c0bc0f8c1e7431de415e22a027"
+    },
+    {
+      "path": "parts/part-10-ansible-extension/playbooks/site.yml",
+      "bytes": 1340,
+      "sha256": "115431d9f0d415a776b89c9a48d8261518f10d0a340479431ca9606bd331491b"
+    },
+    {
+      "path": "parts/part-10-ansible-extension/README.md",
+      "bytes": 2140,
+      "sha256": "484afb549ba91fe9f3da33a680f6488adc828737c47f4a6cde6f77fc2c2b21c9"
+    },
+    {
+      "path": "parts/part-10-ansible-extension/tests/README.md",
+      "bytes": 375,
+      "sha256": "b3881593cc7cbb12043ddde7c0d51ca2072514f1d21e034361632f07b40622f4"
+    },
+    {
+      "path": "README.md",
+      "bytes": 12508,
+      "sha256": "f0786ebc5dbee86e11cf416d7d347354b1aaa8c271ed22646ff0f21040e44e52"
+    },
+    {
+      "path": "scripts/lib/common.sh",
+      "bytes": 437,
+      "sha256": "9257a281472a73a07ba43caedc89d42b30abeb4edd54bff3d0e784c6ef16336f"
+    },
+    {
+      "path": "scripts/README.md",
+      "bytes": 495,
+      "sha256": "609d5efeca38d490d6035b08d78eb56b5cf4f694c6ceb8209b0ed6859a744597"
+    },
+    {
+      "path": "tests/integration/elsm-smoke-check",
+      "bytes": 2429,
+      "sha256": "8824432deebced904642d6d17561ea82568fc7193e164f6fce8888e1d698da05"
+    },
+    {
+      "path": "tests/integration/elsm-status",
+      "bytes": 5656,
+      "sha256": "25f41b5fea7b44c8955b7e57472987640511b3407c42e49a8a5b37d88886c302"
+    },
+    {
+      "path": "tests/manual/acceptance-checklist.md",
+      "bytes": 1212,
+      "sha256": "a6aeee8f9255eca48b553c06f2e409c890e4fd23be04ccddad5f83f8c8b99793"
+    },
+    {
+      "path": "tests/README.md",
+      "bytes": 2166,
+      "sha256": "a0da354c2fc35e206a748350b3c20ad93b342075e89462055e3428ad3e761e60"
+    },
+    {
+      "path": "tests/static/check-shell.sh",
+      "bytes": 1186,
+      "sha256": "da7450b6784239fa1bb81e02ba9371eaa3c486d64ae0a48beab7342b81a80bfc"
+    },
+    {
+      "path": "tests/unit/test-backup-workflow.sh",
+      "bytes": 3616,
+      "sha256": "853a8d7e75bea43f6d23f378e721d1fdf0f3bddcca05334d18b4178f8d700a62"
+    },
+    {
+      "path": "tests/unit/test-config-validation.sh",
+      "bytes": 1237,
+      "sha256": "433eb38c5494c92d3a44dd3d4b4f7566837e7fee6a7727131ad55be54976722a"
+    },
+    {
+      "path": "tests/unit/test-health-thresholds.sh",
+      "bytes": 632,
+      "sha256": "9202f3742dc0fb0dcde407da171aff23bdee2f4d853e731e4cf92f03c83e9a42"
+    },
+    {
+      "path": "tests/unit/test-healthcheck-failures.sh",
+      "bytes": 2369,
+      "sha256": "6dbd42bcb23e87f84c4f5020ba423f6400065458efa7746378877c81875f7cf1"
+    },
+    {
+      "path": "tests/unit/test-identity-validation.sh",
+      "bytes": 2211,
+      "sha256": "600674b5208291e2e292992329746cf71e9e524af692904e62b3ff3172322894"
+    },
+    {
+      "path": "tests/unit/test-storage-validation.sh",
+      "bytes": 2038,
+      "sha256": "8405b607604ee6c45f8093f81c58de7cca5082b706b2a7b661777f4428129e8b"
+    },
+    {
+      "path": "tests/unit/test_automation_cli.py",
+      "bytes": 12199,
+      "sha256": "780b0f7c48987cc121b8f2b9a4b10107780235f2118c6717567edffe35197bb8"
+    }
+  ]
+}

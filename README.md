@@ -299,3 +299,9 @@ This project provides practical experience with:
 ## License
 
 This repository includes a `LICENSE` file. Review it before redistributing the project or incorporating its code into other work.
+
+## Engineering evidence
+
+The [engineering audit](docs/engineering-audit.md) records verified portable checks, the weighted scorecard, environment limits, and outstanding RHEL acceptance. Full RHEL deployment and privileged integration remain to be run on the disposable target VM.
+
+The [`reports/` directory](reports/final_engineering_report.md) also contains the repository inventory, initial/final scorecards, test outcomes, gap list, benchmark observations, security review, RHEL acceptance checklist, resume bullets, and interview preparation.

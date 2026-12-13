@@ -1,0 +1,6 @@
+[
+  {
+    "targets": ["node-exporter:9100"],
+    "labels": {"environment": "local", "managed_by": "elsm"}
+  }
+]

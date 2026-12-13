@@ -31,7 +31,7 @@ jobs:
       - name: Exercise live Linux collectors and storage
         run: python -m unittest discover -s tests/integration -p 'linux_monitoring_smoke.py' -v
       - name: Benchmark monitoring collectors, SQLite and API workloads
-        run: python benchmarks/monitoring_benchmark.py --output "$RUNNER_TEMP/elsm-phase3-benchmark" --requests 25 --rounds-per-host 5
+        run: python -m benchmarks.monitoring_benchmark --output "$RUNNER_TEMP/elsm-phase3-benchmark" --requests 25 --rounds-per-host 5
       - name: Publish monitoring benchmark summary
         run: cat "$RUNNER_TEMP/elsm-phase3-benchmark/phase3_benchmark_report.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Phase 3 monitoring benchmark evidence

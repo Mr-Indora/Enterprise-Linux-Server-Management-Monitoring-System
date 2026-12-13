@@ -8,10 +8,12 @@ import datetime as dt
 import json
 import os
 import platform
+import signal
 import shlex
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -24,6 +26,7 @@ EXIT_FAILURE = 1
 EXIT_USAGE = 2
 EXIT_BLOCKED = 3
 COMMAND_TIMEOUT_SECONDS = 180
+MAX_CAPTURE_BYTES = 64 * 1024
 
 
 def is_absolute_config_path(value: str) -> bool:
@@ -106,43 +109,20 @@ def run_command(
     cwd: Path = ROOT,
     review_exit_codes: tuple[int, ...] = (),
     timeout_seconds: float = COMMAND_TIMEOUT_SECONDS,
+    max_output_bytes: int = MAX_CAPTURE_BYTES,
 ) -> dict[str, Any]:
     started = timestamp()
     monotonic_start = time.monotonic()
     try:
-        completed = subprocess.run(
+        completed = subprocess.Popen(
             command,
             cwd=cwd,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            check=False,
-            timeout=timeout_seconds,
-        )
-    except subprocess.TimeoutExpired as exc:
-        elapsed = round((time.monotonic() - monotonic_start) * 1000)
-        stdout = (
-            exc.stdout.decode("utf-8", errors="replace")
-            if isinstance(exc.stdout, bytes)
-            else (exc.stdout or "")
-        )
-        stderr = (
-            exc.stderr.decode("utf-8", errors="replace")
-            if isinstance(exc.stderr, bytes)
-            else (exc.stderr or "")
-        )
-        return check_record(
-            name,
-            "FAIL",
-            f"Command exceeded its {timeout_seconds:g}-second timeout.",
-            command=command,
-            returncode=124,
-            stdout=stdout,
-            stderr=stderr,
-            started_at=started,
-            duration_ms=elapsed,
+            shell=False,
+            bufsize=0,
+            start_new_session=(os.name != "nt"),
         )
     except OSError as exc:
         elapsed = round((time.monotonic() - monotonic_start) * 1000)
@@ -156,26 +136,81 @@ def run_command(
             started_at=started,
             duration_ms=elapsed,
         )
+    stdout = bytearray()
+    stderr = bytearray()
+    output_exceeded = threading.Event()
+
+    def drain(pipe: Any, target: bytearray) -> None:
+        try:
+            while True:
+                chunk = pipe.read(8192)
+                if not chunk:
+                    break
+                remaining = max_output_bytes - len(target)
+                if remaining > 0:
+                    target.extend(chunk[:remaining])
+                if len(chunk) > remaining:
+                    output_exceeded.set()
+        except (OSError, ValueError):
+            pass
+
+    readers = [threading.Thread(target=drain, args=(completed.stdout, stdout), daemon=True),
+               threading.Thread(target=drain, args=(completed.stderr, stderr), daemon=True)]
+    for reader in readers:
+        reader.start()
+    timed_out = False
+
+    def stop_process() -> None:
+        try:
+            if os.name != "nt":
+                os.killpg(completed.pid, signal.SIGKILL)
+            else:
+                completed.kill()
+        except (OSError, ProcessLookupError):
+            pass
+
+    deadline = monotonic_start + timeout_seconds
+    while completed.poll() is None:
+        if output_exceeded.is_set():
+            stop_process()
+            break
+        if time.monotonic() >= deadline:
+            timed_out = True
+            stop_process()
+            break
+        time.sleep(0.01)
+    returncode = completed.wait()
+    for reader in readers:
+        reader.join(timeout=1)
+    for pipe in (completed.stdout, completed.stderr):
+        if pipe is not None:
+            pipe.close()
+    out_text = stdout.decode("utf-8", errors="replace")
+    err_text = stderr.decode("utf-8", errors="replace")
     elapsed = round((time.monotonic() - monotonic_start) * 1000)
-    if completed.returncode == 0:
+    if timed_out or output_exceeded.is_set():
+        status = "FAIL"
+        returncode = 124 if timed_out else 125
+        detail = (f"Command exceeded its {timeout_seconds:g}-second timeout."
+                  if timed_out else f"Command output exceeded the {max_output_bytes}-byte capture limit.")
+        marker = "\n[output truncated at configured limit]\n"
+        keep = max(0, max_output_bytes - len(marker.encode("utf-8")))
+        if len(out_text.encode("utf-8", errors="replace")) >= max_output_bytes:
+            out_text = out_text[:keep] + marker
+        elif len(err_text.encode("utf-8", errors="replace")) >= max_output_bytes:
+            err_text = err_text[:keep] + marker
+        return check_record(name, status, detail, command=command, returncode=returncode,
+                            stdout=out_text, stderr=err_text, started_at=started, duration_ms=elapsed)
+    if returncode == 0:
         status, detail = "PASS", "Command completed successfully."
-    elif completed.returncode == 77:
+    elif returncode == 77:
         status, detail = "BLOCKED", "Test reported a missing prerequisite (exit 77)."
-    elif completed.returncode in review_exit_codes:
+    elif returncode in review_exit_codes:
         status, detail = "REVIEW REQUIRED", "Command completed with a review-required result (exit 2)."
     else:
-        status, detail = "FAIL", f"Command failed with exit code {completed.returncode}."
-    return check_record(
-        name,
-        status,
-        detail,
-        command=command,
-        returncode=completed.returncode,
-        stdout=completed.stdout,
-        stderr=completed.stderr,
-        started_at=started,
-        duration_ms=elapsed,
-    )
+        status, detail = "FAIL", f"Command failed with exit code {returncode}."
+    return check_record(name, status, detail, command=command, returncode=returncode,
+                        stdout=out_text, stderr=err_text, started_at=started, duration_ms=elapsed)
 
 
 def resolve_bash() -> tuple[str | None, str]:

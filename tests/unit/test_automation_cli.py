@@ -59,6 +59,17 @@ class AutomationCliTests(unittest.TestCase):
         self.assertIn("timeout", result["detail"])
         self.assertLess(result["duration_ms"], 1000)
 
+    def test_command_output_is_bounded(self):
+        result = CLI.run_command(
+            "large-output",
+            [sys.executable, "-c", "print('x' * 4096)"],
+            max_output_bytes=128,
+        )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["returncode"], 125)
+        self.assertLessEqual(len(result["stdout"].encode("utf-8")), 128)
+        self.assertIn("truncated", result["stdout"])
+
     def test_exit_code_distinguishes_failure_and_blocking_review(self):
         self.assertEqual(CLI.exit_for_results([CLI.check_record("a", "PASS", "")]), 0)
         self.assertEqual(CLI.exit_for_results([CLI.check_record("a", "REVIEW REQUIRED", "")]), 3)

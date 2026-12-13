@@ -5,19 +5,22 @@ import io
 import json
 import os
 from pathlib import Path
+import socket
+import sqlite3
 import tempfile
 import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 from elsm.monitoring.alerts import evaluate_alerts
-from elsm.monitoring.api import create_server
+from elsm.monitoring.api import create_server, prometheus_payload
 from elsm.monitoring.collectors import SystemCollector
 from elsm.monitoring.config import MonitoringConfig, Threshold
 from elsm.monitoring.engine import MonitoringEngine
 from elsm.monitoring.store import MetricsStore
-from elsm.monitoring.cli import main as monitoring_main
+from elsm.monitoring.cli import _api_token, main as monitoring_main
 
 
 class MonitoringConfigTests(unittest.TestCase):
@@ -146,6 +149,39 @@ class StoreAndAlertTests(unittest.TestCase):
             list(pool.map(write, range(64)))
         self.assertEqual(len(self.store.history("node-a", limit=100)), 64)
 
+    def test_host_inventory_capacity_is_explicit(self):
+        sample = self.sample("2026-01-01T00:00:00+00:00")
+        self.store.record_sample(sample)
+        with mock.patch("elsm.monitoring.store.MAX_HOSTS", 1):
+            other = dict(sample, host_id="node-b")
+            with self.assertRaisesRegex(ValueError, "capacity reached"):
+                self.store.record_sample(other)
+
+    def test_sample_payload_and_identity_are_bounded_before_storage(self):
+        sample = self.sample("2026-01-01T00:00:00+00:00")
+        sample["host_id"] = "../foreign"
+        with self.assertRaisesRegex(ValueError, "host_id"):
+            self.store.record_sample(sample)
+        sample["host_id"] = "node-a"
+        sample["metrics"] = {"payload": "x" * 1_100_000}
+        with self.assertRaisesRegex(ValueError, "storage limit"):
+            self.store.record_sample(sample)
+        self.assertEqual(self.store.host_count(), 0)
+
+    def test_interrupted_transaction_rolls_back_and_corrupt_database_is_not_replaced(self):
+        with self.assertRaisesRegex(RuntimeError, "interrupt"):
+            with self.store.transaction() as db:
+                db.execute("INSERT INTO hosts VALUES(?,?,?,?,?)",
+                           ("rollback-node", "rollback-node", "Linux", "2026-01-01T00:00:00+00:00",
+                            "2026-01-01T00:00:00+00:00"))
+                raise RuntimeError("interrupt transaction")
+        self.assertEqual(self.store.host_count(), 0)
+        corrupt_path = Path(self.temp.name) / "corrupt.sqlite3"
+        corrupt_path.write_bytes(b"not a sqlite database")
+        with self.assertRaises(sqlite3.DatabaseError):
+            MetricsStore(str(corrupt_path))
+        self.assertEqual(corrupt_path.read_bytes(), b"not a sqlite database")
+
     def test_warning_deduplication_escalation_recovery_and_notifications(self):
         rules = {"cpu_percent": Threshold(70, 90)}
         self.evaluate(self.sample("2026-01-01T00:00:00+00:00", 75), rules, 300)
@@ -227,6 +263,49 @@ class EngineAndApiTests(unittest.TestCase):
         self.assertTrue(event.waited)
         self.assertIsNotNone(self.store.latest("node-a"))
 
+    def test_engine_skips_missed_deadlines_instead_of_catching_up(self):
+        class StopAfterWait:
+            def __init__(self): self.delays = []
+            def is_set(self): return False
+            def wait(self, delay): self.delays.append(delay); return True
+        event = StopAfterWait()
+        collector = type("C", (), {"collect": lambda _self: {
+            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(), "host_id": "node-a",
+            "hostname": "node-a", "platform": "Linux", "metrics": {}, "services": {},
+            "collector_errors": [], "duration_ms": 1}})()
+        engine = MonitoringEngine(MonitoringConfig.from_dict({"interval_seconds": 2}), self.store, collector)
+        with mock.patch("elsm.monitoring.engine.time.monotonic", side_effect=[10.0, 17.0]):
+            engine.run_forever(event)
+        self.assertEqual(event.delays, [1.0])
+
+    def test_engine_retries_storage_iteration_failures_with_bounded_backoff(self):
+        class StopOnSecondWait:
+            def __init__(self): self.delays = []
+            def is_set(self): return False
+            def wait(self, delay): self.delays.append(delay); return len(self.delays) == 2
+        event = StopOnSecondWait()
+        engine = MonitoringEngine(self.config, self.store)
+        with mock.patch.object(engine, "collect_once", side_effect=[OSError("storage offline"), None]) as collect:
+            engine.run_forever(event)
+        self.assertEqual(collect.call_count, 2)
+        self.assertEqual(event.delays[0], 1.0)
+
+    def test_prometheus_freshness_and_inventory_pagination(self):
+        timestamp = dt.datetime.now(dt.timezone.utc).isoformat()
+        for index in range(205):
+            sample = {"timestamp": timestamp, "host_id": f"node-{index:03d}", "hostname": f"node-{index}",
+                      "platform": "Linux", "metrics": {"cpu_percent": 42}, "services": {},
+                      "collector_errors": [], "duration_ms": 1}
+            self.store.record_sample(sample)
+        payload = prometheus_payload(self.store).decode()
+        self.assertEqual(payload.count("elsm_up{host="), 205)
+        self.assertIn("elsm_last_seen_timestamp_seconds{host=\"node-000\"}", payload)
+        self.assertIn("elsm_metrics_age_seconds{host=\"node-204\"}", payload)
+        self.assertIn("elsm_up{host=\"node-204\"} 1", payload)
+        with mock.patch.object(self.store, "metric_inventory", side_effect=ValueError("host inventory exceeds configured capacity (100)")):
+            with self.assertRaisesRegex(RuntimeError, "exceeds configured capacity"):
+                prometheus_payload(self.store)
+
     def test_api_auth_validation_pagination_metrics_and_dashboard(self):
         sample = {"timestamp": "2026-01-01T00:00:00+00:00", "host_id": "node-a", "hostname": "node-a",
                   "platform": "Linux", "metrics": {"cpu_percent": 42, "memory_percent": 50, "uptime_seconds": 10,
@@ -253,11 +332,17 @@ class EngineAndApiTests(unittest.TestCase):
             self.assertEqual(json.loads(body)["metrics"]["cpu_percent"], 42)
             host_inventory = json.loads(request("/api/hosts")[2])["items"]
             self.assertEqual(host_inventory[0]["latest_sample"], sample["timestamp"])
+            self.assertEqual(host_inventory[0]["availability"], "offline")
             self.assertEqual(request("/api/metrics/history?host_id=node-a&limit=999")[0], 400)
             status, content, body = request("/metrics")
             self.assertEqual(status, 200)
             self.assertIn("text/plain", content)
             self.assertIn(b'elsm_cpu_percent{host="node-a"} 42', body)
+            self.assertIn(b'elsm_up{host="node-a"} 0', body)
+            self.assertIn(b'elsm_last_seen_timestamp_seconds{host="node-a"}', body)
+            current_status, _, current_body = request("/api/metrics/current?host_id=node-a")
+            self.assertEqual(current_status, 200)
+            self.assertEqual(json.loads(current_body)["availability"], "offline")
             status, _, page = request("/")
             self.assertEqual(status, 200)
             self.assertIn(b"Infrastructure Monitor", page)
@@ -273,16 +358,24 @@ class EngineAndApiTests(unittest.TestCase):
             self.assertEqual(request("/openapi.json", auth=False)[0], 200)
             self.assertEqual(request("/api/hosts", method="POST")[0], 405)
             self.assertEqual(request("/%2e%2e/etc/passwd")[0], 404)
-            self.assertEqual(request("/healthz", auth=False)[0], 200)
-            self.assertEqual(request("/api/health?host_id=node-a")[0], 200)
-            self.assertEqual(request("/api/monitoring/health")[0], 200)
+            self.assertEqual(request("/healthz", auth=False)[0], 503)
+            self.assertEqual(request("/livez", auth=False)[0], 200)
+            self.assertEqual(request("/readyz", auth=False)[0], 503)
+            self.assertEqual(request("/api/health?host_id=node-a")[0], 503)
+            self.assertEqual(request("/api/monitoring/health")[0], 503)
             self.assertEqual(request("/api/services?host_id=node-a&limit=1")[0], 200)
             self.assertEqual(request("/api/incidents?limit=1")[0], 200)
             self.assertEqual(request("/api/backups?limit=1")[0], 200)
             self.assertEqual(request("/api/metrics/history")[0], 400)
             self.assertEqual(request("/api/alerts?host_id=bad%2Fhost")[0], 400)
             self.assertEqual(request("/api/hosts?limit=1&limit=2")[0], 400)
+            self.assertEqual(request("/api/hosts?limit=25")[0], 400)
+            self.assertEqual(request("/" + "x" * 8200)[0], 414)
             self.assertEqual(request("/no-such-route")[0], 404)
+            fresh_sample = dict(sample, timestamp=dt.datetime.now(dt.timezone.utc).isoformat())
+            self.store.record_sample(fresh_sample)
+            self.assertEqual(request("/healthz", auth=False)[0], 200)
+            self.assertEqual(request("/readyz", auth=False)[0], 200)
         finally:
             server.shutdown()
             server.server_close()
@@ -293,6 +386,27 @@ class EngineAndApiTests(unittest.TestCase):
             create_server("127.0.0.1", 0, self.store, "short")
         with self.assertRaises(ValueError):
             create_server("0.0.0.0", 0, self.store, "x" * 32)
+
+    def test_api_bounds_workers_and_releases_timed_out_slow_client(self):
+        server = create_server("127.0.0.1", 0, self.store, "t" * 32,
+                               max_workers=1, request_timeout=0.2)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        slow = socket.create_connection(server.server_address, timeout=1)
+        try:
+            slow.sendall(b"GET /livez HTTP/1.1\r\nHost:")
+            time.sleep(0.35)
+            connection = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=2)
+            connection.request("GET", "/livez")
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            response.read()
+            connection.close()
+        finally:
+            slow.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
 
 
 class MonitoringCliTests(unittest.TestCase):
@@ -306,6 +420,14 @@ class MonitoringCliTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_systemd_credential_token_is_loaded_without_logging(self):
+        token_file = self.root / "api-token"
+        token_file.write_text("credential-token-value\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"CREDENTIALS_DIRECTORY": str(self.root)}, clear=True):
+            self.assertEqual(_api_token(), "credential-token-value")
+        with mock.patch.dict(os.environ, {"ELSM_API_TOKEN": "environment-token"}, clear=True):
+            self.assertEqual(_api_token(), "environment-token")
 
     def test_collect_once_and_record_backup_commands(self):
         sample = {"timestamp": dt.datetime.now(dt.timezone.utc).isoformat(), "host_id": "node-cli",
@@ -354,3 +476,4 @@ class MonitoringCliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

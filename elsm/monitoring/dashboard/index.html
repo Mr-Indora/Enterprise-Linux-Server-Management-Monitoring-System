@@ -69,19 +69,19 @@
       if(!hosts.items?.length) throw new Error("The API is reachable, but no host inventory is available yet.");
       const select=$("host"), old=select.value;select.replaceChildren();hosts.items.forEach(h=>{const option=document.createElement("option");option.value=h.host_id;option.textContent=h.hostname||h.host_id;select.append(option);});if(hosts.items.some(h=>h.host_id===old))select.value=old;else if(host)select.value=hosts.items[0].host_id;
       const selected=select.value, query=selected?`?host_id=${encodeURIComponent(selected)}`:"";
-      const [current,services,incidents,backups,alerts]=await Promise.all([api(`/api/metrics/current${query}`),api(`/api/services${query}`),api(`/api/incidents?limit=25${selected?`&host_id=${encodeURIComponent(selected)}`:""}`),api(`/api/backups?limit=10${selected?`&host_id=${encodeURIComponent(selected)}`:""}`),api(`/api/alerts${query}`)]);
+      const [current,services,incidents,backups,alerts]=await Promise.all([api(`/api/metrics/current${query}`),api(`/api/services${query}`),api(`/api/incidents?limit=20${selected?`&host_id=${encodeURIComponent(selected)}`:""}`),api(`/api/backups?limit=10${selected?`&host_id=${encodeURIComponent(selected)}`:""}`),api(`/api/alerts${query}`)]);
       const m=current.metrics||{}, diskEntries=Object.entries(m.disks||{}), primary=diskEntries[0];
       text("cpu",percent(m.cpu_percent)); text("cpu-sub",m.cpu_percent==null?"Waiting for the next CPU delta":"Current CPU use");
       text("memory",percent(m.memory_percent)); text("memory-sub",m.memory_used_bytes==null?"Unavailable":"Measured from /proc/meminfo");
       text("disk",primary?percent(primary[1].percent):"Unavailable"); text("disk-sub",primary?`${primary[0]} · ${primary[1].used_bytes} / ${primary[1].total_bytes} bytes`:"No configured filesystem data");
-      const up=m.uptime_seconds;text("uptime",empty(up)?"Unavailable":`${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h`);text("updated",`Updated ${current.timestamp||"—"}`);
-      const history=await api(`/api/metrics/history?host_id=${encodeURIComponent(current.host_id)}&limit=60`);
+      const up=m.uptime_seconds;text("uptime",empty(up)?"Unavailable":`${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h`);text("updated",`Updated ${current.timestamp||"—"} · ${current.availability||"unknown"}${Number.isFinite(current.age_seconds)?` · ${Math.floor(current.age_seconds)}s old`:""}`);
+      const history=await api(`/api/metrics/history?host_id=${encodeURIComponent(current.host_id)}&limit=20`);
       draw(history.items||[]);table(services.items||[],[["Service","service"],["State","state"],["Observed","timestamp"]],"services","No configured services have been observed.");
-      table(hosts.items.map(h=>({...h,state:h.host_id===current.host_id?"online":"known"})),[["Host","hostname"],["State","state"],["Last sample","latest_sample"]],"inventory","No hosts registered.");
+      table(hosts.items.map(h=>({...h,state:h.availability||"unknown"})),[["Host","hostname"],["State","state"],["Last sample","latest_sample"]],"inventory","No hosts registered.");
       table(alerts.items||[],[["Metric","metric"],["Severity","severity"],["Value","value"],["Since","first_seen"]],"alerts","No active alerts.");
       table(incidents.items||[],[["Incident","title"],["Severity","severity"],["State","status"],["Opened","created_at"],["Resolved","resolved_at"]],"incidents","No incident history.");
       table(backups.items||[],[["State","state"],["Time","ts"],["Detail","detail"]],"backups","No backup status has been recorded.");
-      const errCount=current.collector_errors?.length||0;$("banner").className="banner";text("banner",`${current.hostname||current.host_id} · ${errCount?`${errCount} collector warning(s)`:"Collectors reporting"} · refreshed ${new Date().toLocaleTimeString()}`);
+      const errCount=current.collector_errors?.length||0;$("banner").className=current.availability==="online"&&!errCount?"banner":"banner error";text("banner",`${current.hostname||current.host_id} · ${current.availability||"unknown"} · ${errCount?`${errCount} collector warning(s)`:"collector sample loaded"} · refreshed ${new Date().toLocaleTimeString()}`);
     } catch(error) { $("banner").className="banner error";text("banner",error.message); }
   }
   $("connect").addEventListener("click",async()=>{bearer=$("token").value.trim();if(!bearer){text("banner","Enter the API bearer token.");return;}$("host").disabled=false;$("refresh").disabled=false;await refresh();});
@@ -91,3 +91,4 @@
 </script>
 </body>
 </html>
+

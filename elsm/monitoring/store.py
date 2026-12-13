@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
+from datetime import datetime, timezone
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
 SCHEMA_VERSION = 1
+MAX_HOSTS = 1000
+MAX_SAMPLE_BYTES = 131_072
+_HOST_ID = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 
 
 class MetricsStore:
@@ -26,16 +31,17 @@ class MetricsStore:
     def transaction(self, write: bool = True) -> Iterator[sqlite3.Connection]:
         with self._lock:
             connection = sqlite3.connect(self.path, timeout=5, isolation_level=None)
-            connection.row_factory = sqlite3.Row
-            connection.execute("PRAGMA foreign_keys=ON")
-            connection.execute("PRAGMA busy_timeout=5000")
-            connection.execute("PRAGMA synchronous=NORMAL")
-            connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             try:
+                connection.row_factory = sqlite3.Row
+                connection.execute("PRAGMA foreign_keys=ON")
+                connection.execute("PRAGMA busy_timeout=5000")
+                connection.execute("PRAGMA synchronous=NORMAL")
+                connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 yield connection
                 connection.commit()
             except Exception:
-                connection.rollback()
+                if connection.in_transaction:
+                    connection.rollback()
                 raise
             finally:
                 connection.close()
@@ -104,11 +110,46 @@ class MetricsStore:
         return json.dumps(payload, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
     def record_sample(self, sample: dict[str, Any]) -> None:
+        if not isinstance(sample, dict):
+            raise ValueError("sample must be an object")
         host_id = sample["host_id"]
         ts = sample["timestamp"]
+        if not isinstance(host_id, str) or not _HOST_ID.fullmatch(host_id):
+            raise ValueError("sample host_id has an invalid format")
+        if not isinstance(ts, str) or len(ts) > 64:
+            raise ValueError("sample timestamp is invalid")
+        try:
+            parsed_ts = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("sample timestamp must be ISO-8601") from exc
+        if parsed_ts.tzinfo is None:
+            raise ValueError("sample timestamp must include a timezone")
+        if (not isinstance(sample.get("hostname"), str) or len(sample["hostname"]) > 255
+                or not isinstance(sample.get("platform"), str) or len(sample["platform"]) > 256):
+            raise ValueError("sample hostname or platform is invalid")
         payload = self._json(sample)
+        if len(payload.encode("utf-8")) > MAX_SAMPLE_BYTES:
+            raise ValueError(f"sample exceeds the {MAX_SAMPLE_BYTES}-byte storage limit")
+        metrics, services = sample.get("metrics", {}), sample.get("services", {})
         errors = sample.get("collector_errors", [])
+        if not isinstance(metrics, dict) or not isinstance(services, dict) or not isinstance(errors, list):
+            raise ValueError("sample metrics and services must be objects")
+        if len(services) > 128 or len(errors) > 64:
+            raise ValueError("sample contains too many service or collector entries")
+        if (any(not isinstance(name, str) or len(name) > 128 for name in services)
+                or any(state not in {"active", "inactive", "failed", "unknown"} for state in services.values())):
+            raise ValueError("sample service states are invalid")
+        disks = metrics.get("disks", {})
+        inodes = metrics.get("inodes", {})
+        if (not isinstance(disks, dict) or not isinstance(inodes, dict) or len(disks) > 64 or len(inodes) > 64
+                or any(not isinstance(item, dict) for item in (*disks.values(), *inodes.values()))):
+            raise ValueError("sample filesystem metrics are invalid")
+        if any(not isinstance(error, dict) for error in errors):
+            raise ValueError("sample collector errors must be objects")
         with self.transaction() as db:
+            exists = db.execute("SELECT 1 FROM hosts WHERE host_id=?", (host_id,)).fetchone()
+            if not exists and db.execute("SELECT count(*) FROM hosts").fetchone()[0] >= MAX_HOSTS:
+                raise ValueError(f"host inventory capacity reached ({MAX_HOSTS})")
             db.execute("""INSERT INTO hosts(host_id,hostname,platform,first_seen,last_seen)
                 VALUES(?,?,?,?,?) ON CONFLICT(host_id) DO UPDATE SET
                 hostname=excluded.hostname,platform=excluded.platform,last_seen=excluded.last_seen""",
@@ -145,6 +186,17 @@ class MetricsStore:
         with self.transaction(write=False) as db:
             return [dict(row) for row in db.execute("SELECT * FROM hosts ORDER BY host_id LIMIT ? OFFSET ?",
                                                     (limit, offset)).fetchall()]
+
+    def host_count(self) -> int:
+        with self.transaction(write=False) as db:
+            return int(db.execute("SELECT count(*) FROM hosts").fetchone()[0])
+
+    def metric_inventory(self) -> list[dict[str, Any]]:
+        with self.transaction(write=False) as db:
+            count = int(db.execute("SELECT count(*) FROM hosts").fetchone()[0])
+            if count > MAX_HOSTS:
+                raise ValueError(f"host inventory exceeds configured capacity ({MAX_HOSTS})")
+            return [dict(row) for row in db.execute("SELECT * FROM hosts ORDER BY host_id").fetchall()]
 
     def alerts(self, host_id: str | None = None, limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
         with self.transaction(write=False) as db:
@@ -188,10 +240,23 @@ class MetricsStore:
             args.extend((limit, offset))
             return [dict(row) for row in db.execute(query, args).fetchall()]
 
-    def health(self) -> dict[str, Any]:
+    def health(self, freshness_seconds: int = 180) -> dict[str, Any]:
         with self.transaction(write=False) as db:
             row = db.execute("SELECT host_id,ts,status,duration_ms,error_count FROM collector_runs ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
-            return dict(row) if row else {"status": "unavailable", "error_count": 0}
+            if not row:
+                return {"status": "unavailable", "error_count": 0, "age_seconds": None}
+            result = dict(row)
+            try:
+                observed = datetime.fromisoformat(result["ts"].replace("Z", "+00:00"))
+                if observed.tzinfo is None:
+                    observed = observed.replace(tzinfo=timezone.utc)
+                age = (datetime.now(timezone.utc) - observed.astimezone(timezone.utc)).total_seconds()
+            except (TypeError, ValueError):
+                age = None
+            result["age_seconds"] = age
+            if age is None or age < 0 or age > freshness_seconds:
+                result["status"] = "stale"
+            return result
 
     def record_alert(self, host_id: str, alert_key: str, metric: str, severity: str,
                      value: float, threshold: float, timestamp: str, cooldown_seconds: int) -> None:
@@ -247,4 +312,5 @@ class MetricsStore:
 def _seconds_between(start: str, end: str) -> float:
     from datetime import datetime
     return max(0.0, (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds())
+
 

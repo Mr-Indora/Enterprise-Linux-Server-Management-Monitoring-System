@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import platform
 import threading
 import time
@@ -12,6 +13,8 @@ from .alerts import evaluate_alerts
 from .collectors import SystemCollector
 from .config import MonitoringConfig
 from .store import MetricsStore
+
+_LOG = logging.getLogger(__name__)
 
 
 class MonitoringEngine:
@@ -38,10 +41,27 @@ class MonitoringEngine:
 
     def run_forever(self, stop_event: threading.Event) -> None:
         deadline = time.monotonic()
+        retry_delay = 1.0
         while not stop_event.is_set():
-            self.collect_once()
+            try:
+                self.collect_once()
+            except Exception as exc:
+                # Persistence, alert evaluation and retention failures must not silently
+                # kill the service; the API readiness check will report stale data.
+                _LOG.error("Monitoring iteration failed (%s)", type(exc).__name__)
+                if stop_event.wait(retry_delay):
+                    break
+                retry_delay = min(retry_delay * 2, 30.0)
+                deadline = time.monotonic() + self.config.interval_seconds
+                continue
+            retry_delay = 1.0
             deadline += self.config.interval_seconds
-            wait_for = max(0.0, deadline - time.monotonic())
+            now = time.monotonic()
+            if deadline <= now:
+                missed = int((now - deadline) // self.config.interval_seconds) + 1
+                deadline += missed * self.config.interval_seconds
+            wait_for = max(0.0, deadline - now)
             if stop_event.wait(wait_for):
                 break
+
 

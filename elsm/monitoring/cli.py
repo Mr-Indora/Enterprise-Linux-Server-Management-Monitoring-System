@@ -20,6 +20,17 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = ROOT / "config" / "monitoring.json"
 
 
+def _api_token() -> str:
+    token = os.environ.get("ELSM_API_TOKEN", "")
+    credential_dir = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not token and credential_dir:
+        try:
+            token = (Path(credential_dir) / "api-token").read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise ValueError("API token credential is unavailable") from exc
+    return token
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="elsm-monitor")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -45,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "serve":
             if not 1 <= args.port <= 65535:
                 raise ValueError("port must be between 1 and 65535")
-            token = os.environ.get("ELSM_API_TOKEN", "")
+            token = _api_token()
             store = MetricsStore(str(args.database))
             server = create_server(args.host, args.port, store, token, args.tls_cert, args.tls_key)
             stop = threading.Event()
@@ -85,4 +96,5 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 

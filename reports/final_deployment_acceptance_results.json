@@ -1,5 +1,5 @@
 {
-  "evidence_commit": "9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92",
+  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
   "status": "BLOCKED_TARGET_ACCEPTANCE",
   "host": "RHEL 9 disposable VM",
   "authorized_vm_available": false,
@@ -7,13 +7,14 @@
   "portable_checks": {
     "python_3_9_to_3_12": "PASS",
     "ansible_syntax": "PASS",
-    "ansible_lint": "PASS"
+    "ansible_lint": "PASS_OFFLINE"
   },
   "reboot_acceptance": "NOT RUN",
   "selinux_enforcing": "NOT RUN",
   "firewalld": "NOT RUN",
+  "TLS": "NOT RUN_ON_RHEL",
   "LVM_XFS": "NOT RUN",
   "Apache_NFS": "NOT RUN",
   "crash_recovery_on_RHEL": "NOT RUN",
-  "owner_steps": "See ELSM_RHEL_Acceptance_Guide.md. Owner must provision disposable VM, run pre-reboot phase, reboot manually, verify post-reboot persistence, record evidence, then explicitly run cleanup."
+  "owner_steps": "See ELSM_RHEL_Acceptance_Guide.md. Owner provisions authorized disposable VM; run pre-reboot acceptance, reboot manually, verify service/database persistence and crash recovery, record SELinux/firewalld/TLS/storage evidence, then explicitly run cleanup."
 }

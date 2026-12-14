@@ -3,62 +3,62 @@
   "score_out_of_100": 86.6,
   "score_out_of_10": 8.66,
   "decision": "BLOCKED",
-  "decision_reason": "Portable engineering checks pass, but the image vulnerability gate reports 11 HIGH findings and genuine RHEL 9 acceptance is not available. Separate-machine and actual off-host backup verification are also outstanding.",
+  "decision_reason": "Functional CI and strict coverage pass. Release remains blocked by 11 HIGH image findings, unavailable RHEL 9 acceptance, lack of separate-host validation and lack of a real off-host backup drill.",
   "scores": {
     "functional_correctness": {
       "score": 9,
       "weight": 10,
-      "reason": "Authenticated per-node telemetry, query-driven offline/recovery incidents, durable webhook firing/recovery, and scheduled backup/failure incident paths are implemented and tested; independent remote-host polling remains unverified."
+      "reason": "Periodic autonomous availability reconciliation, per-node telemetry/authentication, persistent webhook firing/recovery and scheduled backup/failure incidents are implemented and tested; separate remote-host operation is unverified."
     },
     "linux_administration_depth": {
       "score": 8,
       "weight": 10,
-      "reason": "Systemd install/rollback, backup timer, safe permissions, and staged acceptance code exist; no RHEL 9 VM execution or SELinux/firewalld host acceptance."
+      "reason": "Systemd install/rollback, backup timer, safe path handling, and staged RHEL guide exist; no RHEL 9 VM execution or host SELinux/firewalld acceptance."
     },
     "architecture": {
       "score": 8.4,
       "weight": 10,
-      "reason": "Small Python modular monolith retained with bounded API, SQLite outbox and optional integrations; availability evaluation is inventory-query-driven and not a distributed polling control plane."
+      "reason": "Small Python modular monolith retained with bounded API, SQLite outbox, background availability reconciliation and optional integrations; no distributed control plane."
     },
     "code_quality": {
       "score": 9,
       "weight": 10,
-      "reason": "Input bounds, durable state transitions, restore validation and focused fault-path tests; CLI and backup module coverage remains lower than other modules."
+      "reason": "Input bounds, state transitions, secure webhook transport, backup containment and focused failure-path tests; CLI and backup module coverage remain below other modules."
     },
     "automation": {
       "score": 8.8,
       "weight": 10,
-      "reason": "Portable CI, scheduled systemd backup, reusable Ansible role with syntax/lint checks; Ansible target application and idempotency remain unverified."
+      "reason": "Portable CI, scheduled systemd backup and reusable Ansible role pass syntax/lint; target application/idempotency remain unverified."
     },
     "security": {
       "score": 7.4,
       "weight": 10,
-      "reason": "Authentication, bounds, TLS floor, destination allowlisting, Gitleaks, CodeQL, Bandit, pip-audit and SBOM generation are exercised; Trivy still finds 11 HIGH image package findings."
+      "reason": "Authentication, payload bounds, TLS, pinned webhook DNS/IP, Gitleaks, CodeQL, Bandit, pip-audit and SBOM are exercised; Trivy still reports 11 HIGH image findings."
     },
     "reliability": {
       "score": 8.9,
       "weight": 10,
-      "reason": "Webhook retry/lease recovery, backup failure incidents, 30-second soak and restart/failure tests are verified on hosted Ubuntu; no RHEL reboot, multi-machine partition or long-duration soak."
+      "reason": "Webhook lease/retry recovery, scheduled backup failure incidents and a passing 30-minute offline/reconnect soak are verified on hosted Ubuntu; no RHEL reboot or multi-host partition acceptance."
     },
     "monitoring": {
       "score": 8.9,
       "weight": 10,
-      "reason": "Three node identities repeatedly sent telemetry with per-node offline/recovery behavior; all clients/API ran on one runner, not three independently hosted endpoints."
+      "reason": "Three authenticated node IDs produced repeated telemetry and per-node offline/recovery behavior; API and clients ran on one host, not three independently addressed machines."
     },
     "testing": {
       "score": 9.5,
       "weight": 10,
-      "reason": "All six portable-quality jobs pass on push and PR; strict coverage, integration, backup scheduling, soak, Ansible syntax/lint and Linux Jupyter notebook execute. Security workflow remains red on Trivy."
+      "reason": "All six portable-quality jobs pass on push and PR for the code revision with strict coverage and Linux integration checks; security workflow remains red only at the image Trivy gate."
     },
     "performance": {
       "score": 4.3,
       "weight": 5,
-      "reason": "30-second measured soak and point benchmarks include CPU, RSS, database growth, API and node recovery; no alternating same-runner baseline comparison or long soak."
+      "reason": "30-minute soak records CPU, RSS, database growth, throughput, zero API errors and recovery; no alternating same-runner performance comparison."
     },
     "documentation": {
       "score": 4.4,
       "weight": 5,
-      "reason": "Final evidence, limitations, owner RHEL procedure and learning guide are updated; several environment-dependent acceptance items remain blocked."
+      "reason": "Acceptance matrix, security findings, coverage, gaps and engineering assessment updated from CI evidence; target-dependent acceptance remains blocked."
     }
   },
   "previous_scores": {
@@ -67,23 +67,23 @@
     "phase2": 80.5,
     "phase3": 83.7
   },
-  "score_note": "Conservative portfolio engineering assessment under the unchanged category weights; not external certification and not deployment readiness. No credit awarded for RHEL or separate-machine execution.",
-  "evidence_commit": "9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92",
+  "score_note": "Conservative portfolio engineering assessment using the unchanged rubric; not external certification or deployment readiness. No credit awarded for RHEL or separate-machine execution.",
+  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
   "coverage": {
-    "line_percent": 95.0896,
-    "covered_lines": 1433,
-    "statements": 1507,
+    "line_percent": 95.0594,
+    "covered_lines": 1520,
+    "statements": 1599,
     "branch_percent": 91.6667,
-    "covered_branches": 462,
-    "branches": 504,
-    "monitoring_tests": 77
+    "covered_branches": 484,
+    "branches": 528,
+    "monitoring_tests": 86
   },
   "ci": {
-    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483964",
-    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336497116",
-    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483978",
-    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336497166"
+    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659",
+    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527323",
+    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508661",
+    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527256"
   },
   "security_summary": "Trivy reports 11 HIGH package findings across six CVEs in Grafana 13.4.0 and Alertmanager v0.35.1.",
-  "generated_at_utc": "2026-12-14T16:20:00Z"
+  "generated_at_utc": "2026-12-14T19:46:43Z"
 }

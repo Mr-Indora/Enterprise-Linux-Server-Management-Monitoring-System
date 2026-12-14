@@ -1,54 +1,100 @@
 {
-  "latest_ci_run": 57,
-  "commit": "1630e0153b25c99ee624c98f1d88227c5f8e9bd6",
+  "latest_ci_run": "push run 149 and PR run 150",
+  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
   "linux_ci": {
-    "compatibility_py39_py312": "PASS",
+    "python_3_9_to_3_12": "PASS",
     "portable_cli_monitoring_backup": "PASS",
     "live_linux_smoke": "PASS",
     "agent_process_integration": "PASS",
+    "bounded_30_minute_soak": "PASS",
     "monitoring_benchmark": "PASS",
     "backup_restore_benchmark": "PASS",
-    "coverage_gate": "FAIL"
+    "coverage_gate": "PASS",
+    "scheduled_backup_retention_failure": "PASS",
+    "dashboard_and_observability_stack": "PASS",
+    "ansible_syntax_and_lint": "PASS",
+    "portable_bash_tests": "PASS"
   },
   "coverage": {
-    "line_percent": 84.5633,
-    "covered_lines": 1123,
-    "statements": 1328,
-    "branch_percent": 72.9911,
-    "covered_branches": 327,
-    "branches": 448,
+    "monitoring_tests": 86,
+    "line_percent": 95.0594,
+    "covered_lines": 1520,
+    "statements": 1599,
+    "branch_percent": 91.6667,
+    "covered_branches": 484,
+    "branches": 528,
     "required_line_percent": 95,
     "required_branch_percent": 85
   },
-  "local_windows": {
-    "cli_tests": {
-      "passed": 20,
-      "status": "PASS"
+  "soak": {
+    "duration_seconds": 1800,
+    "started_at": "2026-12-14T19:12:42.245+00:00",
+    "finished_at": "2026-12-14T19:42:42.246+00:00",
+    "actual_agent_processes": 3,
+    "physical_hosts": 1,
+    "synthetic_inventory_rows": 0,
+    "cycles": 2894,
+    "collection_attempts": 8679,
+    "collection_successes": 8679,
+    "collection_success_percent": 100,
+    "per_node_collection": {
+      "soak-node-1": {
+        "attempts": 2894,
+        "successes": 2894
+      },
+      "soak-node-2": {
+        "attempts": 2894,
+        "successes": 2894
+      },
+      "soak-node-3": {
+        "attempts": 2891,
+        "successes": 2891
+      }
     },
-    "backup_tests": {
-      "passed": 9,
-      "status": "PASS"
+    "api_reads": 0,
+    "api_requests_total": 8679,
+    "api_requests_per_second": 4.822,
+    "api_error_rate_percent": 0,
+    "api_errors": 0,
+    "agent_push_latency_ms": {
+      "p50": 115.633,
+      "p95": 133.299,
+      "p99": 141.768,
+      "sample_count": 8679
     },
-    "agent_tests": {
-      "passed": 2,
-      "status": "PASS"
-    },
-    "api_config_tests": {
-      "passed": 5,
-      "status": "PASS"
-    },
-    "full_monitoring_module": {
-      "errors": 5,
-      "status": "ENVIRONMENT_LIMIT",
-      "reason": "Linux os.statvfs and POSIX path assumptions"
-    }
+    "cpu_percent_parent_plus_waited_children": 52.951,
+    "parent_process_rss_start_kib": 28980,
+    "parent_process_rss_end_kib": 31220,
+    "parent_process_rss_growth_kib": 2240,
+    "database_and_wal_start_bytes": 94208,
+    "database_and_wal_final_bytes": 11186176,
+    "database_and_wal_growth_bytes": 11091968,
+    "offline_detection_seconds": 1.884,
+    "recovery_seconds_from_offline_detection": 0.137,
+    "offline_threshold_override_seconds": 2,
+    "offline_incident_opened": true
+  },
+  "security": {
+    "codeql": "PASS_NO_NEW_ALERTS_IN_PR_CHANGED_CODE",
+    "gitleaks": "PASS",
+    "bandit": "PASS",
+    "pip_audit": "PASS",
+    "sbom": "GENERATED",
+    "trivy_source_config": "PASS",
+    "trivy_images": "FAIL_11_HIGH_FINDINGS_6_CVES"
   },
   "not_run": [
-    "RHEL VM reboot acceptance",
-    "true multi-machine",
-    "notification delivery",
-    "security scan and SBOM",
-    "long soak/load",
-    "Google Colab"
-  ]
+    "authorized RHEL 9 VM acceptance",
+    "three separate machine endpoints",
+    "real isolated SSH transfer and checksum restore",
+    "Ansible role applied twice/idempotency",
+    "Google Colab",
+    "alternating A/B/A performance comparison"
+  ],
+  "workflow_runs": {
+    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659",
+    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527323",
+    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508661",
+    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527256"
+  }
 }

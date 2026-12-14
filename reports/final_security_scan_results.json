@@ -1,20 +1,26 @@
 {
-  "evidence_commit": "9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92",
-  "generated_at_utc": "2026-12-14T16:14:21Z",
+  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
+  "generated_at_utc": "2026-12-14T19:46:43Z",
   "overall_status": "FAIL_RELEASE_GATE",
   "runs": {
-    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483978",
-    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336497166"
+    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508661",
+    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527256"
   },
   "jobs": {
-    "codeql": "PASS_ANALYSIS_COMPLETED_ALERT_COUNT_NOT_EXTRACTED",
+    "codeql": "PASS_NO_NEW_ALERTS_IN_PR_CHANGED_FILES; existing branch alert inventory not retrieved",
     "gitleaks": "PASS_FULL_HISTORY_SCAN",
-    "bandit": "PASS_NO_MEDIUM_OR_HIGH_ONE_LOW_B603_FIXED_ARGV_SYSTEMCTL",
-    "pip_audit": "PASS_NO_KNOWN_VULNS_IN_DECLARED_RUNTIME_REQUIREMENTS",
+    "bandit": "PASS_NO_MEDIUM_OR_HIGH; one low subprocess/systemctl finding uses fixed argv",
+    "pip_audit": "PASS_NO_KNOWN_VULNERABILITIES_IN_DECLARED_RUNTIME_REQUIREMENTS",
     "python_sbom": "GENERATED",
     "container_sbom": "GENERATED",
     "trivy_source_and_config": "PASS_NO_HIGH_OR_CRITICAL",
-    "trivy_images": "FAIL"
+    "trivy_images": "FAIL_11_HIGH_FINDING_INSTANCES"
+  },
+  "codeql": {
+    "analysis": "PASS",
+    "pr_summary": "No new alerts in code changed by this pull request",
+    "annotations_count": 0,
+    "existing_branch_alerts": "Not enumerated by connected diagnostics; owner review required"
   },
   "trivy": {
     "severity": "HIGH",
@@ -28,31 +34,34 @@
             "cve": "CVE-2026-140044",
             "component": "busybox, busybox-binsh, ssl_client",
             "installed": "1.37.0-r31",
-            "fixed": "1.37.0-r32"
+            "fixed": "1.37.0-r32",
+            "instances": 3
           },
           {
             "cve": "CVE-2026-107494",
             "component": "libcrypto3, libssl3",
             "installed": "3.5.9-r0",
-            "fixed": "3.5.10-r0"
+            "fixed": "3.5.10-r0",
+            "instances": 2
           },
           {
             "cve": "CVE-2026-124709",
             "component": "libcrypto3, libssl3",
             "installed": "3.5.9-r0",
-            "fixed": "3.5.9-r2"
+            "fixed": "3.5.9-r2",
+            "instances": 2
           },
           {
             "cve": "CVE-2026-21728",
-            "component": "bundled Tempo datasource binary",
-            "installed": "1.5.1-0.20260910130453-bcfe9f230c1d",
-            "fixed": "2.8.4, 2.9.2, 2.10.2"
+            "component": "bundled Tempo datasource binary v1.5.1-0.20260910130453-bcfe9f230c1d",
+            "fixed": "Tempo 2.8.4, 2.9.2, 2.10.2",
+            "instances": 1
           },
           {
             "cve": "CVE-2026-28377",
-            "component": "bundled Tempo datasource binary",
-            "installed": "1.5.1-0.20260910130453-bcfe9f230c1d",
-            "fixed": "2.10.3"
+            "component": "bundled Tempo datasource binary v1.5.1-0.20260910130453-bcfe9f230c1d",
+            "fixed": "Tempo 2.10.3",
+            "instances": 1
           }
         ]
       },
@@ -61,20 +70,24 @@
         "findings": [
           {
             "cve": "CVE-2026-78661",
-            "component": "golang.org/x/net in alertmanager and amtool",
+            "component": "golang.org/x/net in bin/alertmanager and bin/amtool",
             "installed": "0.61.0",
-            "fixed": "0.62.0"
+            "fixed": "0.62.0",
+            "instances": 2
           }
         ]
       }
-    ]
+    ],
+    "exceptions": [],
+    "release_gate_waived": false,
+    "upstream_check": "Official Grafana release page still lists 13.4.0 and Alertmanager lists 0.35.1 as latest on 2026-12-14. The Trivy findings remain in those vendor images; no compatible fixed vendor image was verified. Tempo's own 2.10.3 changelog lists the CVE-2026-28377 fix, but that does not update the older Tempo datasource binary bundled in Grafana 13.4.0.",
+    "trivy_artifacts": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508661/artifacts"
   },
   "exceptions": [],
   "release_gate_waived": false,
-  "upstream_check": "On 2026-12-14, official Grafana releases listed 13.4.0 as latest and official Alertmanager releases listed v0.35.1 as latest. The package-level Trivy findings remain actionable; latest-tag status does not mean vulnerability-free.",
   "references": {
     "grafana": "https://github.com/grafana/grafana/releases",
-    "alertmanager": "https://github.com/prometheus/alertmanager/releases"
-  },
-  "trivy_artifacts": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483978/artifacts"
+    "alertmanager": "https://github.com/prometheus/alertmanager/releases",
+    "tempo": "https://github.com/grafana/tempo/blob/main/CHANGELOG.md"
+  }
 }

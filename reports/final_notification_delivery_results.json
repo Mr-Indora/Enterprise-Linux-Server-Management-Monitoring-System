@@ -1,5 +1,5 @@
 {
-  "evidence_commit": "9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92",
+  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
   "status": "PASS_LOCAL_LOOPBACK_INTEGRATION",
   "tests": {
     "firing_and_recovery": true,
@@ -9,15 +9,15 @@
     "terminal_failure_tracking": true,
     "timeout": true,
     "pending_lease_restart_recovery": true,
-    "destination_allowlist_ssrf_policy": true
+    "destination_allowlist_and_ssrf_policy": true,
+    "dns_rebinding_ip_pinning": true,
+    "proxy_bypass": true,
+    "tls_hostname_verification": true,
+    "redirect_refusal": true,
+    "dns_deadline": true,
+    "lease_consistency": true
   },
-  "observed_delivery": {
-    "event_id": 2,
-    "created_at": "2026-12-14T16:13:07.968788+00:00",
-    "delivered_at": "2026-12-14T16:13:07.972+00:00",
-    "latency_ms": 3.212,
-    "receiver": "isolated 127.0.0.1 integration receiver"
-  },
+  "observed_delivery": "Local loopback integration verified; latency not restated in this release run.",
   "external_delivery": "NOT RUN; no external endpoint or credentials used",
-  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483964"
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659"
 }

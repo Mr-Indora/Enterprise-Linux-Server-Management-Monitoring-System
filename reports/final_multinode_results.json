@@ -1,38 +1,61 @@
 {
-  "evidence_commit": "9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92",
+  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
   "status": "PARTIAL_LOCAL_PROCESS_LIFECYCLE",
   "client_processes": 3,
   "physical_hosts": 1,
   "distinct_machines": false,
-  "api": "local integration API",
+  "api": "local integration API on the same GitHub-hosted Ubuntu runner",
   "inventory_rows": 0,
-  "data_type": "live Linux telemetry collection from local client processes, not synthetic SQLite inventory fixtures",
+  "data_type": "live Linux telemetry collection from local authenticated CLI child processes, not synthetic SQLite inventory fixtures",
   "soak": {
-    "duration_seconds": 30.001,
-    "collections": {
-      "attempted": 144,
-      "succeeded": 144,
-      "success_percent": 100
-    },
-    "per_node": {
+    "duration_seconds": 1800,
+    "started_at": "2026-12-14T19:12:42.245+00:00",
+    "finished_at": "2026-12-14T19:42:42.246+00:00",
+    "actual_agent_processes": 3,
+    "physical_hosts": 1,
+    "synthetic_inventory_rows": 0,
+    "cycles": 2894,
+    "collection_attempts": 8679,
+    "collection_successes": 8679,
+    "collection_success_percent": 100,
+    "per_node_collection": {
       "soak-node-1": {
-        "attempts": 49,
-        "successes": 49
+        "attempts": 2894,
+        "successes": 2894
       },
       "soak-node-2": {
-        "attempts": 49,
-        "successes": 49
+        "attempts": 2894,
+        "successes": 2894
       },
       "soak-node-3": {
-        "attempts": 46,
-        "successes": 46
+        "attempts": 2891,
+        "successes": 2891
       }
     },
-    "offline_incident_opened": true,
-    "offline_detection_seconds": 1.863,
-    "threshold_override_seconds": 2,
-    "recovery_seconds": 0.087
+    "api_reads": 0,
+    "api_requests_total": 8679,
+    "api_requests_per_second": 4.822,
+    "api_error_rate_percent": 0,
+    "api_errors": 0,
+    "agent_push_latency_ms": {
+      "p50": 115.633,
+      "p95": 133.299,
+      "p99": 141.768,
+      "sample_count": 8679
+    },
+    "cpu_percent_parent_plus_waited_children": 52.951,
+    "parent_process_rss_start_kib": 28980,
+    "parent_process_rss_end_kib": 31220,
+    "parent_process_rss_growth_kib": 2240,
+    "database_and_wal_start_bytes": 94208,
+    "database_and_wal_final_bytes": 11186176,
+    "database_and_wal_growth_bytes": 11091968,
+    "offline_detection_seconds": 1.884,
+    "recovery_seconds_from_offline_detection": 0.137,
+    "offline_threshold_override_seconds": 2,
+    "offline_incident_opened": true
   },
-  "limitation": "Client processes and API shared one GitHub-hosted Ubuntu machine. This does not prove three independent network endpoints or separate-machine deployment.",
-  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483964"
+  "limitation": "This verifies three client processes/node identities and background reconciliation on one runner. It does not verify three independently addressed endpoints or separate-machine deployment.",
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659",
+  "pr_evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527323"
 }

@@ -1,17 +1,17 @@
 {
-  "evidence_commit": "9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92",
-  "generated_at_utc": "2026-12-14T16:13:16Z",
-  "test_count": 77,
+  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
+  "generated_at_utc": "2026-12-14T19:46:43Z",
+  "test_count": 86,
   "thresholds": {
     "line_percent_min": 95,
     "branch_percent_min": 85
   },
   "totals": {
-    "covered_lines": 1433,
-    "num_statements": 1507,
-    "line_percent": 95.0896,
-    "covered_branches": 462,
-    "num_branches": 504,
+    "covered_lines": 1520,
+    "num_statements": 1599,
+    "line_percent": 95.0594,
+    "covered_branches": 484,
+    "num_branches": 528,
     "branch_percent": 91.6667
   },
   "modules": [
@@ -39,17 +39,17 @@
     },
     {
       "module": "api.py",
-      "covered_statements": 361,
-      "statements": 365,
-      "line_percent": 98.9041,
-      "covered_branches": 138,
-      "branches": 140,
-      "branch_percent": 98.5714,
+      "covered_statements": 369,
+      "statements": 373,
+      "line_percent": 98.9276,
+      "covered_branches": 140,
+      "branches": 142,
+      "branch_percent": 98.5915,
       "uncovered_lines": [
         233,
         234,
-        376,
-        386
+        369,
+        379
       ],
       "uncovered_branches": [
         [
@@ -57,8 +57,8 @@
           233
         ],
         [
-          385,
-          386
+          378,
+          379
         ]
       ]
     },
@@ -143,12 +143,12 @@
     },
     {
       "module": "cli.py",
-      "covered_statements": 170,
-      "statements": 217,
-      "line_percent": 78.341,
-      "covered_branches": 48,
-      "branches": 68,
-      "branch_percent": 70.5882,
+      "covered_statements": 180,
+      "statements": 232,
+      "line_percent": 77.5862,
+      "covered_branches": 57,
+      "branches": 72,
+      "branch_percent": 79.1667,
       "uncovered_lines": [
         51,
         52,
@@ -164,39 +164,44 @@
         110,
         113,
         115,
-        126,
-        127,
-        128,
-        129,
         130,
         131,
         132,
-        133,
-        134,
-        135,
-        136,
-        137,
-        138,
-        139,
-        177,
-        184,
-        185,
-        186,
-        187,
-        188,
-        189,
-        190,
-        191,
-        192,
-        193,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
         194,
-        195,
-        196,
-        197,
+        201,
         202,
-        219,
-        236,
-        243
+        203,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        222,
+        239,
+        256,
+        263
       ],
       "uncovered_branches": [
         [
@@ -228,56 +233,60 @@
           110
         ],
         [
-          124,
-          126
+          127,
+          -126
         ],
         [
-          129,
-          130
+          141,
+          143
         ],
         [
-          129,
-          136
+          146,
+          147
         ],
         [
-          176,
-          177
+          146,
+          153
         ],
         [
-          186,
-          187
+          193,
+          194
         ],
         [
-          186,
-          188
+          205,
+          206
         ],
         [
-          195,
-          196
+          205,
+          207
         ],
         [
-          195,
-          197
+          214,
+          215
         ],
         [
-          201,
-          202
+          214,
+          216
         ],
         [
-          207,
-          209
+          221,
+          222
         ],
         [
-          218,
-          219
+          227,
+          229
         ],
         [
-          235,
-          236
+          238,
+          239
         ],
         [
-          242,
-          243
+          255,
+          256
+        ],
+        [
+          262,
+          263
         ]
       ]
     },
@@ -355,30 +364,38 @@
     },
     {
       "module": "webhooks.py",
-      "covered_statements": 106,
-      "statements": 110,
-      "line_percent": 96.3636,
-      "covered_branches": 34,
-      "branches": 36,
+      "covered_statements": 175,
+      "statements": 179,
+      "line_percent": 97.7654,
+      "covered_branches": 51,
+      "branches": 54,
       "branch_percent": 94.4444,
       "uncovered_lines": [
-        63,
-        91,
-        118,
-        119
+        33,
+        34,
+        43,
+        126
       ],
       "uncovered_branches": [
         [
-          62,
-          63
+          42,
+          43
         ],
         [
-          90,
-          91
+          125,
+          126
+        ],
+        [
+          169,
+          171
         ]
       ]
     }
   ],
-  "note": "Module counts and uncovered lines/arcs were transcribed from the successful GitHub coverage job log. The linked CI artifact contains the original generated JSON, XML and HTML report; this summary is not presented as the raw artifact.",
-  "raw_artifact_url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483964/artifacts"
+  "note": "Raw JSON/XML/HTML are attached to the push workflow coverage artifact. Per-module statement counts and uncovered lines/arcs are from the successful monitoring-coverage job log; rates use covered statements over statements and covered branches over branch opportunities.",
+  "raw_artifact_url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659/artifacts/16796944418",
+  "ci": {
+    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659",
+    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527323"
+  }
 }

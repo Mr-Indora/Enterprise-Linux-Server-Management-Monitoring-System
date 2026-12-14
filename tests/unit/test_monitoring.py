@@ -603,6 +603,12 @@ class MonitoringCliTests(unittest.TestCase):
         self.assertEqual(request.get_header("Authorization"), "Bearer " + "z" * 32)
         self.assertEqual(json.loads(request.data)["host_id"], "stable-node")
         self.assertEqual(open_url.call_args.kwargs["timeout"], 5)
+        with mock.patch("elsm.monitoring.cli._agent_token", return_value="z" * 32), \
+             mock.patch("elsm.monitoring.cli._agent_push", return_value={"status": "accepted", "host_id": "stable-node", "timestamp": "now"}), \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(monitoring_main(["agent-push", "--config", str(self.config_path),
+                                              "--node-id", "stable-node",
+                                              "--endpoint", "https://monitor.example.invalid/api/agent/metrics"]), 0)
         with self.assertRaisesRegex(ValueError, "require HTTPS"):
             _agent_push("http://monitor.example.invalid/api/agent/metrics", "stable-node",
                         self.config_path, "z" * 32)

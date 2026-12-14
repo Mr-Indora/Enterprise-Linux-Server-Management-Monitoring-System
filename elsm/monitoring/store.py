@@ -44,7 +44,8 @@ def _validate_metric_value(value: Any, depth: int = 0) -> None:
             raise ValueError("metric text values exceed the supported size")
         return
     if isinstance(value, dict):
-        if len(value) > 64 or any(not isinstance(key, str) or len(key) > 512 for key in value):
+        if len(value) > 64 or any(not isinstance(key, str) or len(key) > 512
+                                   or any(ord(char) < 32 or ord(char) == 127 for char in key) for key in value):
             raise ValueError("metric objects have invalid or excessive keys")
         for child in value.values():
             _validate_metric_value(child, depth + 1)
@@ -62,6 +63,17 @@ def _redact_error_message(value: str) -> str:
     value = _SENSITIVE_TEXT.sub(r"\1\2[REDACTED]", value)
     value = _BEARER_TEXT.sub("Bearer [REDACTED]", value)
     return re.sub(r"[\x00-\x1f\x7f]", " ", value)[:256]
+
+
+def _sanitize_metric(value: Any) -> Any:
+    if isinstance(value, str):
+        return _redact_error_message(value)
+    if isinstance(value, dict):
+        return {re.sub(r"[\x00-\x1f\x7f]", " ", key)[:512]: _sanitize_metric(item)
+                for key, item in value.items()}
+    if isinstance(value, list):
+        return [_sanitize_metric(item) for item in value]
+    return value
 
 
 class MetricsStore:
@@ -215,6 +227,9 @@ class MetricsStore:
             sanitized_errors.append({"collector": re.sub(r"[\x00-\x1f\x7f]", " ", collector),
                                      "message": _redact_error_message(message)})
         safe_sample = dict(sample, collector_errors=sanitized_errors)
+        safe_sample["hostname"] = _redact_error_message(sample["hostname"])[:255]
+        safe_sample["platform"] = _redact_error_message(sample["platform"])
+        safe_sample["metrics"] = {name: _sanitize_metric(value) for name, value in metrics.items()}
         safe_payload = self._json(safe_sample)
         with self.transaction() as db:
             exists = db.execute("SELECT 1 FROM hosts WHERE host_id=?", (host_id,)).fetchone()

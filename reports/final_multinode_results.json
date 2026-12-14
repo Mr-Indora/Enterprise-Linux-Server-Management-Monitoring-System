@@ -7,4 +7,3 @@
   "authenticated_inventory": "verified by CI integration test",
   "limitation": "Does not establish multi-host network deployment."
 }
-

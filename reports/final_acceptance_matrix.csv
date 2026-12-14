@@ -11,4 +11,3 @@ Vulnerability scan and SBOM,NOT RUN,No scanner execution evidence.
 Off-host scheduled backup retention,NOT RUN,Not implemented/verified for monitoring SQLite.
 Long soak and scalability load,NOT RUN,No sustained/load environment evidence.
 Google Colab execution,NOT RUN,Notebook created as an owner-runnable procedure; Colab was not available.
-

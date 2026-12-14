@@ -7,4 +7,3 @@ Security scan/SBOM,NOT RUN,No scanner evidence,Run approved scanner and generate
 Backup operations,PARTIAL,Local verified one-off backup/restore,"Add schedule, retention rotation, off-host copy and restore drill."
 Soak/scalability,NOT RUN,No long-duration run,"Define safe workload, duration, thresholds and execute."
 Colab,NOT RUN,"Notebook authored, not executed",Run in Colab or identify compatible Jupyter runtime.
-

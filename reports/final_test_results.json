@@ -1,6 +1,6 @@
 {
-  "latest_ci_run": 49,
-  "commit": "7fb67a24e467e4077b17397266a5eb45424d8ae1",
+  "latest_ci_run": 53,
+  "commit": "a6fc6c694eccbfb4e6f7db91db3bf59012a5b91a",
   "linux_ci": {
     "compatibility_py39_py312": "PASS",
     "portable_cli_monitoring_backup": "PASS",
@@ -26,7 +26,7 @@
       "status": "PASS"
     },
     "backup_tests": {
-      "passed": 3,
+      "passed": 9,
       "status": "PASS"
     },
     "agent_tests": {
@@ -52,4 +52,3 @@
     "Google Colab"
   ]
 }
-

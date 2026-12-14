@@ -25,4 +25,3 @@ Record each item as PASS, FAIL, BLOCKED or NOT RUN with UTC time, host/version, 
 ## Stop conditions
 
 Stop if the VM is not disposable, disk or network scope is unclear, console/rollback access is unavailable, a token appears in logs, TLS verification fails, install modifies an unexpected path, or cleanup would affect pre-existing data. Mark the check BLOCKED and preserve sanitized logs.
-

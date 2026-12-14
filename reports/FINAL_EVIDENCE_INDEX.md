@@ -1,6 +1,6 @@
 # Final ELSM Evidence Index
 
-This package separates verified evidence from missing target-environment evidence. Latest repository head: `7fb67a24e467e4077b17397266a5eb45424d8ae1`.
+This package separates verified evidence from missing target-environment evidence. Latest repository head: `a6fc6c694eccbfb4e6f7db91db3bf59012a5b91a`.
 
 ## Available in this repository
 
@@ -12,11 +12,10 @@ This package separates verified evidence from missing target-environment evidenc
 
 ## Hosted evidence
 
-GitHub Actions run 49: https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49213369073
+GitHub Actions run 53: https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49215840925
 
 The run passed Python compatibility (3.9–3.12), portable tests, live Linux smoke, agent-process integration, monitoring benchmark, and backup/restore benchmark. It uploaded `elsm-phase3-coverage-evidence`, `elsm-phase3-monitoring-benchmark`, and `elsm-phase3-backup-restore-benchmark`. The coverage gate failed at 85.4003% lines (1088/1274) and 72.0930% branches (310/430), below 95%/85%.
 
 ## Not present as fabricated evidence
 
 No vulnerability scanner report or SBOM was generated. Outbound notification firing/recovery delivery was not verified. No independent multi-host result, RHEL reboot result, Colab execution, long soak/load report, authentic dashboard screenshot from this final run, or raw local coverage XML is claimed. Download the linked workflow artifacts for the raw hosted coverage and benchmark files.
-

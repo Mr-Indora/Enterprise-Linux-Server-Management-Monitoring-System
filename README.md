@@ -328,4 +328,3 @@ Phase 2 interview discussion prompts are in [reports/phase2_interview_notes.md](
 ## Monitoring v2
 
 The Linux monitoring engine, API, dashboard, and optional Prometheus stack are documented in [docs/monitoring-v2.md](docs/monitoring-v2.md). The monitoring components use only the Python standard library; Prometheus/Grafana are optional containerized integrations.
-

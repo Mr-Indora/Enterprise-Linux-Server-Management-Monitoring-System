@@ -1,5 +1,5 @@
 {
-  "source": "GitHub Actions run 49 coverage artifact",
+  "source": "GitHub Actions run 53 coverage artifact",
   "line_coverage_percent": 85.4003,
   "covered_lines": 1088,
   "statements": 1274,
@@ -8,7 +8,6 @@
   "branches": 430,
   "gate_line_percent": 95,
   "gate_branch_percent": 85,
-  "raw_html_xml_json_artifact": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49213369073",
+  "raw_html_xml_json_artifact": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49215840925",
   "note": "This summary is not the raw coverage.py report; download the linked run artifact for raw reports."
 }
-

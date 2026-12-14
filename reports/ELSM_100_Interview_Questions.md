@@ -192,4 +192,3 @@ Blocked by required verification: coverage is below threshold and RHEL, notifica
 ## Q100. How should unresolved checks be reported?
 
 Use BLOCKED or NOT RUN with the reason and evidence needed; never convert absence of evidence to PASS.
-

@@ -393,6 +393,7 @@ class MetricsStore:
             for table, field in (("metric_samples", "ts"), ("service_samples", "ts"),
                                  ("backup_samples", "ts"), ("collector_runs", "ts"),
                                  ("notification_events", "created_at")):
+                # nosec B608: table and field come from the fixed tuple directly above.
                 removed[table] = db.execute(f"DELETE FROM {table} WHERE {field} < ?", (timestamp,)).rowcount
             removed["alerts"] = db.execute("DELETE FROM alerts WHERE state='resolved' AND last_seen < ?", (timestamp,)).rowcount
             removed["incidents"] = db.execute("DELETE FROM incidents WHERE status='resolved' AND resolved_at < ?", (timestamp,)).rowcount

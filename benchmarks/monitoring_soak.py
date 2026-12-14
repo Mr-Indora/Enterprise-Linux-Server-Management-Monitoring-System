@@ -56,6 +56,8 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
     thread.start()
     endpoint="http://127.0.0.1:%d/api/agent/metrics"%server.server_address[1]
     environment=dict(os.environ,PYTHONPATH=str(ROOT))
+    read_latencies=[]
+    api_reads=0
 
     def push(node: str) -> tuple[bool,float]:
         env=dict(environment,ELSM_AGENT_TOKEN=nodes[node])
@@ -68,20 +70,29 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
         return result.returncode==0,(time.monotonic()-begin)*1000
 
     def inventory() -> dict[str,Any]:
+        nonlocal api_reads
+        begin=time.monotonic()
         request=urllib.request.Request(
             "http://127.0.0.1:%d/api/hosts?limit=20"%server.server_address[1],
             headers={"Authorization":"Bearer "+token})
         with urllib.request.urlopen(request,timeout=3) as response:
-            return json.loads(response.read(65537).decode("utf-8"))
+            result=json.loads(response.read(65537).decode("utf-8"))
+        api_reads+=1
+        read_latencies.append((time.monotonic()-begin)*1000)
+        return result
 
     try:
         began_at=datetime.now(timezone.utc).isoformat(timespec="milliseconds")
         start=time.monotonic()
         parent_cpu=time.process_time()
         children_cpu=resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime+resource.getrusage(resource.RUSAGE_CHILDREN).ru_stime
+        rss_start=rss_kib()
+        db_start=sum(path.stat().st_size for path in (database,Path(str(database)+"-wal")) if path.exists())
         latencies=[]
+        per_node={node:{"attempts":0,"successes":0} for node in nodes}
         attempted=succeeded=api_errors=cycles=0
         disconnected_at=offline_at=recovered_at=None
+        offline_incident_opened=False
         offline_node="soak-node-3"
         reconnect=False
         with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
@@ -95,17 +106,24 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
                 succeeded+=sum(ok for ok,_ in results)
                 api_errors+=sum(not ok for ok,_ in results)
                 latencies.extend(ms for _,ms in results)
+                for node,(ok,_latency) in zip(active,results):
+                    per_node[node]["attempts"]+=1
+                    per_node[node]["successes"]+=int(ok)
                 cycles+=1
                 try:
                     states={row["host_id"]:row["availability"] for row in inventory()["items"]}
                     if disconnected_at is not None and states.get(offline_node)=="offline" and offline_at is None:
                         offline_at=time.monotonic()
+                        incident_rows=store.incidents(host_id=offline_node)
+                        offline_incident_opened=bool(incident_rows and incident_rows[0]["status"]=="open")
                         reconnect=True
                 except Exception:
                     api_errors+=1
                 if reconnect:
                     ok,latency=push(offline_node)
                     attempted+=1; succeeded+=int(ok); api_errors+=int(not ok); latencies.append(latency)
+                    per_node[offline_node]["attempts"]+=1
+                    per_node[offline_node]["successes"]+=int(ok)
                     reconnect=False
                     try:
                         states={row["host_id"]:row["availability"] for row in inventory()["items"]}
@@ -121,13 +139,23 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
         final_children=resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime+resource.getrusage(resource.RUSAGE_CHILDREN).ru_stime
         cpu=100*(process_cpu+final_children-children_cpu)/max(wall,0.001)
         db_bytes=sum(path.stat().st_size for path in (database,Path(str(database)+"-wal")) if path.exists())
+        rss_end=rss_kib()
+        api_requests=attempted+api_reads
         report={
             "environment":"GitHub-hosted Ubuntu; one runner with local API and separate CLI agent child processes",
             "started_at":began_at,"finished_at":ended_at,"duration_seconds":round(wall,3),
             "actual_agent_processes":3,"physical_hosts":1,"synthetic_inventory_rows":0,"cycles":cycles,
             "collection_attempts":attempted,"collection_successes":succeeded,
             "collection_success_percent":round(100*succeeded/attempted,3) if attempted else 0,
+            "per_node_collection":per_node,
+            "api_reads":api_reads,
+            "api_requests_total":api_requests,
+            "api_requests_per_second":round(api_requests/max(wall,0.001),3),
+            "api_error_rate_percent":round(100*api_errors/api_requests,4) if api_requests else 0,
             "api_errors":api_errors,
+            "inventory_read_latency_ms":{"p50":round(percentile(read_latencies,.50) or 0,3),
+                "p95":round(percentile(read_latencies,.95) or 0,3),"p99":round(percentile(read_latencies,.99) or 0,3),
+                "sample_count":len(read_latencies)},
             "agent_push_latency_ms":{"p50":round(percentile(latencies,.50) or 0,3),
                 "p95":round(percentile(latencies,.95) or 0,3),"p99":round(percentile(latencies,.99) or 0,3),
                 "sample_count":len(latencies)},
@@ -135,8 +163,9 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
             "database_and_wal_bytes":db_bytes,
             "offline_detection_seconds":round(offline_at-disconnected_at,3) if offline_at and disconnected_at else None,
             "recovery_seconds_from_offline_detection":round(recovered_at-offline_at,3) if recovered_at and offline_at else None,
-            "offline_threshold_override_seconds":2}
-        if succeeded!=attempted or api_errors or offline_at is None or recovered_at is None:
+            "offline_threshold_override_seconds":2,
+            "offline_incident_opened":offline_incident_opened}
+        if succeeded!=attempted or api_errors or offline_at is None or recovered_at is None or not offline_incident_opened:
             raise RuntimeError("soak acceptance failed: "+json.dumps(report,sort_keys=True))
         output.parent.mkdir(parents=True,exist_ok=True)
         output.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")

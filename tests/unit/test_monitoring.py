@@ -378,6 +378,8 @@ class EngineAndApiTests(unittest.TestCase):
             host_inventory = json.loads(request("/api/hosts")[2])["items"]
             self.assertEqual(host_inventory[0]["latest_sample"], sample["timestamp"])
             self.assertEqual(host_inventory[0]["availability"], "offline")
+            self.assertEqual(self.store.incidents(host_id="node-a")[0]["status"], "open")
+            self.assertEqual(self.store.notification_deliveries()[0]["event"], "firing")
             self.assertEqual(request("/api/metrics/history?host_id=node-a&limit=999")[0], 400)
             status, content, body = request("/metrics")
             self.assertEqual(status, 200)
@@ -419,6 +421,9 @@ class EngineAndApiTests(unittest.TestCase):
             self.assertEqual(request("/no-such-route")[0], 404)
             fresh_sample = dict(sample, timestamp=dt.datetime.now(dt.timezone.utc).isoformat())
             self.store.record_sample(fresh_sample)
+            self.assertEqual(request("/api/hosts")[0], 200)
+            self.assertEqual(self.store.incidents(host_id="node-a")[0]["status"], "resolved")
+            self.assertEqual(self.store.notification_deliveries()[0]["event"], "recovery")
             self.assertEqual(request("/healthz", auth=False)[0], 200)
             self.assertEqual(request("/readyz", auth=False)[0], 200)
         finally:

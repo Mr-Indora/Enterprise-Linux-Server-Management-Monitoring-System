@@ -331,10 +331,17 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
                                         "last_collection": health, "current": current})
                 elif parsed.path == "/api/hosts":
                     items = store.hosts(limit, offset)
+                    observed_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
                     for item in items:
+                        availability, age = _availability(item["last_seen"], freshness_seconds=freshness_seconds)
+                        if availability == "offline":
+                            store.record_alert(item["host_id"], "node:offline", "node_availability",
+                                               "critical", float(age or 0.0), float(_OFFLINE_SECONDS),
+                                               observed_at, _OFFLINE_SECONDS)
+                        else:
+                            store.resolve_alert(item["host_id"], "node:offline", observed_at)
                         item["latest_sample"] = item["last_seen"]
-                        item["availability"], item["age_seconds"] = _availability(
-                            item["last_seen"], freshness_seconds=freshness_seconds)
+                        item["availability"], item["age_seconds"] = availability, age
                     self._json(200, {"items": items, "limit": limit, "offset": offset})
                 elif parsed.path == "/api/metrics/current":
                     current = store.latest(host_id)

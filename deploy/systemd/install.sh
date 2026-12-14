@@ -28,7 +28,7 @@ for path in /opt/elsm /etc/elsm /var/lib/elsm; do
   if [[ -L "$path" ]]; then echo "FAIL: refusing symlinked service path: $path" >&2; exit 1; fi
 done
 install -d -o root -g elsm -m 0750 /etc/elsm /var/lib/elsm
-install -d -o root -g root -m 0755 /usr/lib/systemd/system
+install -d -o root -g root -m 0755 /usr/lib/systemd/system /usr/local/libexec
 
 stage="$(mktemp -d /opt/elsm.stage.XXXXXX)"
 backup=""
@@ -68,13 +68,17 @@ chown root:root /etc/elsm/api-token
 chmod 0600 /etc/elsm/api-token
 install -o root -g root -m 0644 "$ROOT/deploy/systemd/elsm-monitor.service" /usr/lib/systemd/system/elsm-monitor.service
 install -o root -g root -m 0644 "$ROOT/deploy/systemd/elsm-api.service" /usr/lib/systemd/system/elsm-api.service
+install -o root -g root -m 0644 "$ROOT/deploy/systemd/elsm-backup.service" /usr/lib/systemd/system/elsm-backup.service
+install -o root -g root -m 0644 "$ROOT/deploy/systemd/elsm-backup.timer" /usr/lib/systemd/system/elsm-backup.timer
+install -o root -g root -m 0755 "$ROOT/deploy/systemd/elsm-backup.sh" /usr/local/libexec/elsm-backup.sh
+if [[ ! -e /etc/elsm/backup.env ]]; then install -o root -g root -m 0600 /dev/null /etc/elsm/backup.env; fi
 chown root:elsm /etc/elsm/monitoring.json
 chmod 0640 /etc/elsm/monitoring.json
 chown -R elsm:elsm /var/lib/elsm
 if command -v restorecon >/dev/null 2>&1; then restorecon -RF /opt/elsm /etc/elsm /var/lib/elsm; fi
 
 rollback() {
-  systemctl stop elsm-api.service elsm-monitor.service 2>/dev/null || true
+  systemctl stop elsm-backup.timer elsm-backup.service elsm-api.service elsm-monitor.service 2>/dev/null || true
   rm -rf -- /opt/elsm
   if [[ -n "$backup" ]]; then mv "$backup" /opt/elsm; else systemctl disable elsm-api.service elsm-monitor.service 2>/dev/null || true; fi
   systemctl daemon-reload
@@ -86,7 +90,7 @@ if ! (cd / && PYTHONPATH=/opt/elsm /opt/elsm/venv/bin/python -c 'from pathlib im
   exit 1
 fi
 systemctl daemon-reload
-if ! systemctl enable --now elsm-monitor.service elsm-api.service; then
+if ! systemctl enable --now elsm-monitor.service elsm-api.service elsm-backup.timer; then
   rollback
   echo "FAIL: service startup failed; previous application checkout restored." >&2
   exit 1

@@ -202,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("backup timestamp must include a timezone")
             store = MetricsStore(str(args.database))
             store.record_backup(args.host_id, args.state, args.detail, timestamp)
+            if args.state == "failed":
+                store.record_alert(args.host_id, "backup:failure", "backup_failure", "critical", 1.0, 0.0, timestamp, 3600)
+            elif args.state == "success":
+                store.resolve_alert(args.host_id, "backup:failure", timestamp)
             print(json.dumps({"host_id": args.host_id, "state": args.state, "timestamp": timestamp}))
             return 0
         if args.command == "backup":

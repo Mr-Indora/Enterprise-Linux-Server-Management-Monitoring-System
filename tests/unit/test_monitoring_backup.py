@@ -33,6 +33,20 @@ class SQLiteBackupTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+
+    def test_record_backup_failure_opens_incident_and_success_resolves_it(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(monitoring_main(["record-backup", "--database", str(self.database),
+                "--host-id", "backup-test", "--state", "failed", "--detail", "scheduled job failed"]), 0)
+        self.assertEqual(self.store.backups("backup-test")[0]["state"], "failed")
+        self.assertEqual(self.store.incidents(host_id="backup-test")[0]["status"], "open")
+        self.assertEqual(self.store.notification_deliveries()[0]["event"], "firing")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(monitoring_main(["record-backup", "--database", str(self.database),
+                "--host-id", "backup-test", "--state", "success"]), 0)
+        self.assertEqual(self.store.incidents(host_id="backup-test")[0]["status"], "resolved")
+        self.assertEqual(self.store.notification_deliveries()[0]["event"], "recovery")
+
     def test_cli_backup_and_restore_preserve_verified_data(self):
         archive = self.root / "backup.zip"
         restored = self.root / "restored.sqlite3"

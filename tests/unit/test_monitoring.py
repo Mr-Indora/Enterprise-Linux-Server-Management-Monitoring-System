@@ -153,7 +153,7 @@ class StoreAndAlertTests(unittest.TestCase):
         removed = self.store.purge_before("2026-01-01T00:00:30+00:00")
         self.assertEqual(removed["metric_samples"], 1)
         with self.store.transaction() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
 
     def test_concurrent_writers_preserve_all_samples(self):
         def write(i):

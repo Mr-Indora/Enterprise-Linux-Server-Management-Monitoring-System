@@ -410,7 +410,7 @@ class MetricsStore:
                 JOIN webhook_deliveries d ON d.event_id=e.id
                 WHERE (d.status IN ('pending','retry') AND
                        (d.next_attempt_at IS NULL OR d.next_attempt_at<=?))
-                   OR (d.status='inflight' AND d.lease_until<=?
+                   OR (d.status='inflight' AND d.lease_until<=?)
                 ORDER BY e.id LIMIT 1""", (now, now)).fetchone()
             if row is None:
                 return None

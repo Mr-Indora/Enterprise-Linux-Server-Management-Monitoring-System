@@ -132,7 +132,7 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
                             recovered_at=time.monotonic()
                     except Exception:
                         api_errors+=1
-                time.sleep(min(0.5,max(0.0,duration_seconds-(time.monotonic()-start)))
+                time.sleep(min(0.5,max(0.0,duration_seconds-(time.monotonic()-start))))
         ended_at=datetime.now(timezone.utc).isoformat(timespec="milliseconds")
         wall=time.monotonic()-start
         process_cpu=time.process_time()-parent_cpu

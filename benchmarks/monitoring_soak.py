@@ -41,6 +41,18 @@ def rss_kib() -> int | None:
     return None
 
 
+def wait_for_recovery(store: MetricsStore, host_id: str, timeout_seconds: float = 3.0, poll_interval: float = 0.05) -> float | None:
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        incidents = store.incidents(host_id=host_id)
+        if incidents and incidents[0]["status"] == "resolved":
+            return time.monotonic()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        time.sleep(min(poll_interval, remaining))
+
+
 def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
     if not 15 <= duration_seconds <= 3600: raise ValueError("duration must be between 15 and 3600 seconds")
     temp=tempfile.TemporaryDirectory(prefix="elsm-soak-")
@@ -128,9 +140,8 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
                     per_node[offline_node]["successes"]+=int(ok)
                     reconnect=False
                     try:
-                        incidents=store.incidents(host_id=offline_node)
-                        if ok and incidents and incidents[0]["status"]=="resolved":
-                            recovered_at=time.monotonic()
+                        if ok:
+                            recovered_at=wait_for_recovery(store, offline_node)
                     except Exception:
                         api_errors+=1
                 time.sleep(min(0.5,max(0.0,duration_seconds-(time.monotonic()-start))))

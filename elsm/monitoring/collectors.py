@@ -6,7 +6,7 @@ import datetime as dt
 import os
 import platform
 import shutil
-import subprocess
+import subprocess  # nosec B404: only the fixed systemctl argv below is executed.
 import time
 from pathlib import Path
 from typing import Any
@@ -145,6 +145,7 @@ class SystemCollector:
             errors.append({"collector": "processes", "message": str(exc)[:256]})
         for service in self.services:
             try:
+                # nosec B603,B607: binary and arguments are fixed; service is config-validated.
                 result = subprocess.run(["systemctl", "is-active", "--quiet", service],
                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                         stderr=subprocess.DEVNULL, check=False, timeout=3)

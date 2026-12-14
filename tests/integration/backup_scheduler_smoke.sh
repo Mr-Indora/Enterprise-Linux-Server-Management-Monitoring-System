@@ -33,6 +33,26 @@ run_backup() {
 run_backup
 run_backup
 run_backup
+# Path traversal and symlink escapes must fail before creating archives.
+set +e
+sudo env PATH="$PATH" PYTHONPATH="$ROOT" ELSM_BACKUP_PYTHON="$PYTHON" \
+  ELSM_BACKUP_DATABASE="$DATABASE" ELSM_BACKUP_DIR=/var/lib/elsm/../../tmp/elsm-escape \
+  bash "$ROOT/deploy/systemd/elsm-backup.sh" >/dev/null 2>&1
+traversal_status=$?
+set -e
+[[ "$traversal_status" -eq 2 ]] || { echo "FAIL: traversal path returned $traversal_status" >&2; exit 1; }
+OUTSIDE="$(mktemp -d "${RUNNER_TEMP:-/tmp}/elsm-backup-outside.XXXXXX")"
+LINK="/var/lib/elsm/elsm-ci-link.$"
+sudo ln -s "$OUTSIDE" "$LINK"
+set +e
+sudo env PATH="$PATH" PYTHONPATH="$ROOT" ELSM_BACKUP_PYTHON="$PYTHON" \
+  ELSM_BACKUP_DATABASE="$DATABASE" ELSM_BACKUP_DIR="$LINK" \
+  bash "$ROOT/deploy/systemd/elsm-backup.sh" >/dev/null 2>&1
+symlink_status=$?
+set -e
+sudo rm -f -- "$LINK"
+rmdir "$OUTSIDE"
+[[ "$symlink_status" -eq 2 ]] || { echo "FAIL: symlink path returned $symlink_status" >&2; exit 1; }
 archive_count="$(sudo find "$BACKUP_DIR" -maxdepth 1 -type f -name 'elsm-*.zip' | wc -l)"
 [[ "$archive_count" -eq 2 ]] || { echo "FAIL: retention left $archive_count archives, expected 2" >&2; exit 1; }
 cat > "$FAKE_BIN/rsync" <<'SH'

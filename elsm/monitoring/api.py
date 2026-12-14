@@ -422,6 +422,7 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
     server = BoundedThreadingHTTPServer((host, port), Handler)
     if tls_cert and tls_key:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(tls_cert, tls_key)
         server.socket = context.wrap_socket(server.socket, server_side=True)
     return server

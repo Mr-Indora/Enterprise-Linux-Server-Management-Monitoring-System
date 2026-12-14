@@ -101,6 +101,7 @@ def _agent_push(endpoint: str, node_id: str, config_path: Path, token: str) -> d
         "Accept": "application/json",
     })
     try:
+        # nosec B310: HTTP is restricted to loopback above; remote endpoints require HTTPS.
         with urllib.request.urlopen(request, timeout=5, context=ssl.create_default_context()) as response:
             if response.status != 202:
                 raise RuntimeError(f"agent ingestion returned HTTP {response.status}")

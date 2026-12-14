@@ -146,7 +146,7 @@ post_reboot() {
     systemctl is-active --quiet elsm-api.service || fail "API service is not active after reboot."
     pid="$(systemctl show -p MainPID --value elsm-monitor.service)"
     [[ "$pid" =~ ^[1-9][0-9]*$ ]] || fail "collector has no valid post-reboot PID."
-    previous_count="$("$PYTHON_BIN" - "$CHECKPOINT" <<'PY'
+    previous_count=$("$PYTHON_BIN" - "$CHECKPOINT" <<'PY'
 import json, sqlite3, sys
 checkpoint = json.load(open(sys.argv[1], encoding="utf-8"))
 with sqlite3.connect(checkpoint["database"]) as db:

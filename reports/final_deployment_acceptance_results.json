@@ -1,5 +1,5 @@
 {
-  "evidence_commit": "c821240662624c322635092bdb829c22e0c3c8bf",
+  "evidence_commit": "9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92",
   "status": "BLOCKED_TARGET_ACCEPTANCE",
   "host": "RHEL 9 disposable VM",
   "authorized_vm_available": false,

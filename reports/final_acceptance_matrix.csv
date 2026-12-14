@@ -1,5 +1,5 @@
 check,status,evidence_or_blocker
-"Portable regression and compatibility",PASS,"All six portable-quality jobs passed on push run 49331735994 and PR run 49331750749, exact evidence head c821240662624c322635092bdb829c22e0c3c8bf."
+"Portable regression and compatibility",PASS,"All six portable-quality jobs passed on push run 49336483964 and PR run 49336497116, exact evidence head c821240662624c322635092bdb829c22e0c3c8bf."
 "Monitoring coverage",PASS,"77 tests; 1433/1507 statements = 95.0896%; 462/504 branches = 91.6667%; exact gates remain >=95% line and >=85% branch."
 "Authenticated agent ingestion",PARTIAL,"Three independent CLI client processes and three node IDs repeatedly send authenticated telemetry to a local API on one GitHub-hosted Ubuntu runner. This is one host, not three separate test endpoints/machines."
 "Offline detection and reconnection",PARTIAL,"30-second local soak observed node 3 offline, opened a per-node incident in 1.863s at an overridden 2s threshold, then recovered in 0.087s. Same-runner local-process evidence only."

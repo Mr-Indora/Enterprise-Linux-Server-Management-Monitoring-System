@@ -1,5 +1,5 @@
 {
-  "evidence_commit": "c821240662624c322635092bdb829c22e0c3c8bf",
+  "evidence_commit": "9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92",
   "status": "PARTIAL_LOCAL_PROCESS_LIFECYCLE",
   "client_processes": 3,
   "physical_hosts": 1,
@@ -34,5 +34,5 @@
     "recovery_seconds": 0.087
   },
   "limitation": "Client processes and API shared one GitHub-hosted Ubuntu machine. This does not prove three independent network endpoints or separate-machine deployment.",
-  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331735994"
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483964"
 }

@@ -1,16 +1,16 @@
 # ELSM Final Engineering and Release Assessment
 
-Evidence revision: `c821240662624c322635092bdb829c22e0c3c8bf`  
+Evidence revision: `9c4a8e08dbfe40ed5ea5a93d33eb4774809b8d92`  
 Evidence captured: 2026-12-14 UTC  
 Release decision: **BLOCKED — do not claim production readiness.**  
 PR #1 remains open and draft; no merge to `main`.
 
 ## Verified on the evidence revision
 
-- Portable quality: all six jobs passed on [push](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331735994) and [PR](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331750749).
-- Coverage: 77 tests; **95.0896% line (1,433/1,507)** and **91.6667% branch (462/504)**, retaining the exact >=95% and >=85% gates. Raw JSON, XML and HTML are in the linked [coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331735994/artifacts). The compact module summary is `reports/coverage.json`.
+- Portable quality: all six jobs passed on [push](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483964) and [PR](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336497116).
+- Coverage: 77 tests; **95.0896% line (1,433/1,507)** and **91.6667% branch (462/504)**, retaining the exact >=95% and >=85% gates. Raw JSON, XML and HTML are in the linked [coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483964/artifacts). The compact module summary is `reports/coverage.json`.
 - Durable webhook: local loopback integration covers firing and recovery, warning/critical severity, deduplication, bounded retries, timeout, persistent failed delivery, lease reclamation/restart recovery and destination restrictions. One measured local delivery was 3.212 ms. No external messages or credentials were used.
-- Backup: CI executed the scheduled script three times, verified a two-archive retention limit, injected an rsync failure, and verified backup failure state, open incident and queued firing notification. A separate 250-row synthetic SQLite backup/restore benchmark recorded a 14,854-byte archive, 4.962 ms backup, 1.787 ms restore and `integrity_check=ok`.
+- Backup: In the exact candidate push/PR CI runs, CI executed the scheduled script three times, verified a two-archive retention limit, injected an rsync failure, and verified backup failure state, open incident and queued firing notification. A separate 250-row synthetic SQLite backup/restore benchmark recorded a 14,854-byte archive, 4.962 ms backup, 1.787 ms restore and `integrity_check=ok`.
 - Agent lifecycle: 30.001-second hosted Ubuntu soak recorded 144/144 successful telemetry pushes from three local agent child processes, 0 API errors across 194 requests, node-3 incident detection in 1.863 seconds and recovery in 0.087 seconds. The node threshold was deliberately overridden to 2 seconds for the bounded test. All processes shared one physical runner; this is not three independent machines.
 - Soak resource measurements: combined parent plus waited-child CPU 49.756%; parent RSS 28,412 to 31,760 KiB (+3,348 KiB); database plus WAL 94,208 to 270,336 bytes (+176,128 bytes).
 - Ansible syntax check and offline lint passed. The target role was not applied; no idempotency claim is made.
@@ -19,7 +19,7 @@ PR #1 remains open and draft; no merge to `main`.
 
 ## Security findings
 
-The [push security workflow](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331736093) and [PR security workflow](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331751011) completed CodeQL analysis, Gitleaks, Bandit, pip-audit, SBOM generation, and source/configuration Trivy checks. The image Trivy job failed with **11 HIGH finding instances across six CVEs**:
+The [push security workflow](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336483978) and [PR security workflow](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49336497166) completed CodeQL analysis, Gitleaks, Bandit, pip-audit, SBOM generation, and source/configuration Trivy checks. The image Trivy job failed with **11 HIGH finding instances across six CVEs**:
 
 - Grafana 13.4.0: CVE-2026-140044 (BusyBox), CVE-2026-107494 and CVE-2026-124709 (OpenSSL), CVE-2026-21728 and CVE-2026-28377 (bundled Tempo datasource).
 - Alertmanager v0.35.1: CVE-2026-78661 (`golang.org/x/net` in `alertmanager` and `amtool`).

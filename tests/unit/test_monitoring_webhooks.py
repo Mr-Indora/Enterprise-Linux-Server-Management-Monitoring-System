@@ -47,7 +47,11 @@ class DurableWebhookTests(unittest.TestCase):
         self.assertTrue(self.dispatcher.dispatch_once())
         self.assertEqual([x[0]["event"] for x in self.receiver.events],["firing","recovery"])
         self.assertEqual(len({x[1] for x in self.receiver.events}),2)
-        self.assertTrue(all(x["status"]=="delivered" for x in self.store.notification_deliveries()))
+        deliveries=self.store.notification_deliveries()
+        self.assertTrue(all(x["status"]=="delivered" for x in deliveries))
+        elapsed=(datetime.fromisoformat(deliveries[0]["delivered_at"])-datetime.fromisoformat(deliveries[0]["created_at"])).total_seconds()
+        self.assertGreaterEqual(elapsed,0)
+        print(json.dumps({"delivery_event_id":deliveries[0]["id"],"created_at":deliveries[0]["created_at"],"delivered_at":deliveries[0]["delivered_at"],"measured_notification_latency_ms":round(elapsed*1000,3)}))
         self.assertEqual(self.store.incidents(host_id="node-a")[0]["status"],"resolved")
     def test_warning_and_critical_severity_are_delivered(self):
         self.add_event("node-a","warning"); self.add_event("node-b","critical")

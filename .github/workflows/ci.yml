@@ -147,6 +147,8 @@ jobs:
         run: cat "$RUNNER_TEMP/elsm-phase3-benchmark/phase3_benchmark_report.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Benchmark SQLite backup and restore
         run: python -m benchmarks.backup_restore_benchmark --samples 250 --output "$RUNNER_TEMP/elsm-backup-restore-benchmark.json"
+      - name: Exercise scheduled backup rotation and failure incidents on Linux
+        run: bash tests/integration/backup_scheduler_smoke.sh
       - name: Upload SQLite backup and restore benchmark evidence
         uses: actions/upload-artifact@v6
         with:

@@ -74,7 +74,10 @@ class DurableWebhookTests(unittest.TestCase):
         self.assertEqual(self.store.notification_delivery(pending["id"])["status"],"pending")
         self.store.claim_notification_event(now.isoformat(),(now+timedelta(seconds=1)).isoformat())
         self.assertIsNone(self.store.claim_notification_event((now+timedelta(milliseconds=300)).isoformat(),(now+timedelta(seconds=2)).isoformat()))
-        self.assertIsNotNone(self.store.claim_notification_event((now+timedelta(seconds=2)).isoformat(),(now+timedelta(seconds=4)).isoformat()))
+        restarted=WebhookDispatcher(self.store,self.url,base_backoff=0.1)
+        self.assertTrue(restarted.dispatch_once(now+timedelta(seconds=2)))
+        self.assertEqual(self.store.notification_delivery(pending["id"])["status"],"delivered")
+        self.assertEqual(len(self.receiver.events),1)
     def test_timeout_is_recorded_as_terminal_failure(self):
         self.receiver.delay=0.25; self.add_event()
         WebhookDispatcher(self.store,self.url,timeout=0.1,max_attempts=1).dispatch_once()

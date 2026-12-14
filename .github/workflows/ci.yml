@@ -66,7 +66,8 @@ jobs:
       - name: Benchmark monitoring collectors, SQLite and API workloads
         run: python -m benchmarks.monitoring_benchmark --output "$RUNNER_TEMP/elsm-phase3-benchmark" --requests 25 --rounds-per-host 5
       - name: Publish monitoring benchmark summary
-        run: cat "$RUNNER_TEMP/elsm-phase3-benchmark/phase3_benchmark_report.md" >> "$GITHUB_STEP_SUMMARY"      - name: Benchmark SQLite backup and restore
+        run: cat "$RUNNER_TEMP/elsm-phase3-benchmark/phase3_benchmark_report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Benchmark SQLite backup and restore
         run: python -m benchmarks.backup_restore_benchmark --samples 250 --output "$RUNNER_TEMP/elsm-backup-restore-benchmark.json"
       - name: Upload SQLite backup and restore benchmark evidence
         uses: actions/upload-artifact@v6

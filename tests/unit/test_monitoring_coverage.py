@@ -92,6 +92,28 @@ class StoreBoundaryTests(unittest.TestCase):
                 self.store.record_sample(sample)
         self.assertEqual(self.store.host_count(), 0)
 
+    def test_remaining_sample_shape_limits_and_unattached_host_inventory(self):
+        for value, message in (([], "sample must be an object"),
+                               ({**self.sample, "timestamp": "x" * 65}, "timestamp is invalid"),
+                               ({**self.sample, "metrics": []}, "must be objects"),
+                               ({**self.sample, "services": {str(i): "active" for i in range(129)}}, "too many"),
+                               ({**self.sample, "collector_errors": [{"collector": 4}]}, "collector error is invalid")):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                self.store.record_sample(value)
+        with self.assertRaisesRegex(ValueError, "finite"):
+            store_module._validate_metric_value(float("nan"))
+        self.store.record_sample(self.sample)
+        with mock.patch.object(store_module, "MAX_HOSTS", 0):
+            with self.assertRaisesRegex(ValueError, "exceeds configured capacity"):
+                self.store.metric_snapshot()
+
+    def test_health_assumes_utc_for_legacy_naive_database_timestamp(self):
+        self.store.record_sample(self.sample)
+        with self.store.transaction() as db:
+            db.execute("UPDATE collector_runs SET ts='2026-01-02T03:04:05'")
+        result = self.store.health()
+        self.assertIsInstance(result["age_seconds"], float)
+
     def test_metric_sanitization_and_payload_limits(self):
         sample = {**self.sample, "hostname": "token=secret-host", "collector_errors": [
             {"collector": "cpu\x00", "message": "Authorization: Bearer abcd123456 password=hunter2"}],
@@ -231,6 +253,52 @@ class ApiBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "together"):
             api.create_server("localhost", 0, self.store, self.TOKEN, tls_cert="cert")
 
+    def test_prometheus_and_availability_timestamp_boundaries(self):
+        now = dt.datetime(2026, 1, 2, tzinfo=dt.timezone.utc)
+        snapshot = [
+            {"host_id": "empty", "sample": None},
+            {"host_id": "naive", "sample": {"timestamp": "2026-01-02T00:00:00", "metrics": {
+                "cpu_percent": True, "disks": {"/root\"x": {"percent": 40}, "bad": {"percent": "4"}}}}},
+            {"host_id": "broken", "sample": {"timestamp": None, "metrics": {}}},
+        ]
+        with mock.patch.object(self.store, "metric_snapshot", return_value=snapshot):
+            rendered = api.prometheus_payload(self.store, now=now).decode()
+        self.assertIn('host="naive"', rendered)
+        self.assertIn("elsm_disk_percent", rendered)
+        self.assertIn('host="broken"', rendered)
+        with self.assertRaises(ValueError):
+            api.prometheus_payload(self.store, freshness_seconds=True)
+        self.assertEqual(api._availability("2026-01-02T00:00:00", now), ("stale", None))
+        self.assertEqual(api._availability("not-a-time", now), ("stale", None))
+        self.assertEqual(api._availability("2026-01-02T00:00:10+00:00", now)[0], "stale")
+
+    def test_tls_setup_and_worker_semaphore_failure_paths_release_capacity(self):
+        context = mock.Mock()
+        context.wrap_socket.side_effect = lambda sock, **kwargs: sock
+        with mock.patch.object(api.ssl, "SSLContext", return_value=context):
+            secure = api.create_server("127.0.0.1", 0, self.store, self.TOKEN,
+                                       tls_cert="cert.pem", tls_key="key.pem")
+        context.load_cert_chain.assert_called_once_with("cert.pem", "key.pem")
+        secure.server_close()
+
+        held = 0
+        while self.server._worker_limit.acquire(blocking=False):
+            held += 1
+        dropped = mock.Mock()
+        try:
+            self.server.process_request(dropped, ("127.0.0.1", 1))
+        finally:
+            for _ in range(held):
+                self.server._worker_limit.release()
+        dropped.close.assert_called_once_with()
+
+        failed = mock.Mock()
+        with mock.patch.object(api.ThreadingHTTPServer, "process_request", side_effect=RuntimeError("thread start failed")):
+            with self.assertRaisesRegex(RuntimeError, "thread start failed"):
+                self.server.process_request(failed, ("127.0.0.1", 1))
+        self.assertTrue(self.server._worker_limit.acquire(blocking=False))
+        self.server._worker_limit.release()
+
     def test_api_pagination_query_errors_and_size_limits(self):
         self.store.record_sample({"host_id": "node-a", "hostname": "node", "platform": "linux",
                                   "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -248,6 +316,19 @@ class ApiBoundaryTests(unittest.TestCase):
             status, _, body = self.request("GET", "/metrics")
         self.assertEqual(status, 503)
         self.assertIn(b"inventory_too_large", body)
+
+    def test_post_target_and_missing_content_length_are_rejected(self):
+        status, _, _ = self.request("POST", "/" + "x" * 8200, body="", agent=True)
+        self.assertEqual(status, 414)
+        raw = socket.create_connection(("127.0.0.1", self.port), timeout=3)
+        try:
+            raw.sendall(("POST /api/agent/metrics HTTP/1.1\r\nHost: localhost\r\n"
+                         "Authorization: Bearer " + "a" * 40 + "\r\n"
+                         "Content-Type: application/json\r\nConnection: close\r\n\r\n").encode("ascii"))
+            response = raw.recv(4096)
+        finally:
+            raw.close()
+        self.assertIn(b"411", response.split(b"\r\n", 1)[0])
 
     def test_api_unavailable_samples_store_errors_and_method_paths(self):
         for path in ("/api/metrics/current", "/api/monitoring/health", "/livez", "/readyz", "/healthz"):
@@ -268,6 +349,14 @@ class ApiBoundaryTests(unittest.TestCase):
         self.assertEqual(status, 414)
         status, _, _ = self.request("GET", "/api/hosts", token=False)
         self.assertEqual(status, 401)
+        status, _, _ = self.request("GET", "/api/alerts?host_id=node-a")
+        self.assertEqual(status, 200)
+        status, _, _ = self.request("GET", "/api/metrics/history?host_id=node-a")
+        self.assertEqual(status, 200)
+        with mock.patch.object(self.store, "history", side_effect=RuntimeError("history unavailable")):
+            status, _, body = self.request("GET", "/api/metrics/history?host_id=node-a")
+        self.assertEqual(status, 500)
+        self.assertIn(b"internal_error", body)
 
     def test_agent_ingestion_validation_and_storage_failures(self):
         now = dt.datetime.now(dt.timezone.utc)
@@ -337,6 +426,21 @@ class BackupBoundaryTests(unittest.TestCase):
                 backup._temporary_file(self.root, ".permission-")
         self.assertEqual(list(self.root.glob(".permission-*")), [])
 
+    def test_backup_publication_chmod_failure_removes_reserved_target(self):
+        temporary = self.root / "complete.tmp"
+        target = self.root / "published.zip"
+        temporary.write_bytes(b"verified archive")
+        original_chmod = backup.os.chmod
+        def fail_target(path, mode):
+            if Path(path) == target:
+                raise PermissionError("target permissions denied")
+            return original_chmod(path, mode)
+        with mock.patch.object(backup.os, "chmod", side_effect=fail_target):
+            with self.assertRaisesRegex(PermissionError, "permissions denied"):
+                backup._publish_no_replace(temporary, target)
+        self.assertFalse(target.exists())
+        self.assertTrue(temporary.exists())
+
     def test_restore_rejects_invalid_archive_and_bad_metadata_shapes(self):
         archive = self.root / "bad.zip"
         with zipfile.ZipFile(archive, "w") as target:
@@ -399,6 +503,30 @@ class CliCredentialBoundaryTests(unittest.TestCase):
                     mock.patch.object(cli.urllib.request, "urlopen", return_value=response):
                 with self.assertRaisesRegex(RuntimeError, "invalid acknowledgement"):
                     cli._agent_push("https://example.org/api/agent/metrics", "node", config, "x" * 32)
+
+
+class EngineRetryBoundaryTests(unittest.TestCase):
+    def test_retry_wait_without_shutdown_retries_then_stops_after_success(self):
+        temp = tempfile.TemporaryDirectory()
+        try:
+            metrics = MetricsStore(str(Path(temp.name) / "retry.sqlite"))
+            sample = {"host_id": "retry", "hostname": "node", "platform": "linux",
+                      "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(), "metrics": {},
+                      "services": {}, "collector_errors": []}
+            engine = MonitoringEngine(MonitoringConfig.from_dict({"database": ":memory:"}), metrics,
+                                      mock.Mock(collect=mock.Mock(return_value=sample)))
+            record = metrics.record_sample
+            metrics.record_sample = mock.Mock(side_effect=[OSError("temporary storage outage"), None])
+            event = mock.Mock()
+            event.is_set.side_effect = [False, False, True]
+            event.wait.side_effect = [False, True]
+            engine.run_forever(event)
+            self.assertEqual(metrics.record_sample.call_count, 2)
+            self.assertEqual(event.wait.call_args_list[0].args, (1.0,))
+            self.assertTrue(event.wait.call_args_list[1].args[0] >= 0)
+            metrics.record_sample = record
+        finally:
+            temp.cleanup()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+{
+  "archive_bytes": 16332,
+  "archive_sha256": "9773721573bc8f0f2cfdc4fd2bbdd4e93921ab299a705e61a57c19153a70b9d6",
+  "backup_ms": 91.203,
+  "compression_ratio_archive_to_db": 0.0623016357421875,
+  "data_origin": "synthetic local fixture records; not real hosts",
+  "database_bytes": 262144,
+  "integrity_check": "ok",
+  "restore_ms": 28.431,
+  "restored_rows": 250,
+  "rpo_rto_claim": "none; short synthetic local measurement only",
+  "runtime": {
+    "os": "Windows-11-10.0.22621-SP0",
+    "python": "3.12.16"
+  },
+  "sample_count": 250,
+  "setup_ms": 12035.928,
+  "source_rows": 250,
+  "status": "verified"
+}
+

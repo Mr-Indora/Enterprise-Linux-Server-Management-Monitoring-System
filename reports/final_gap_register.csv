@@ -1,0 +1,10 @@
+gap,status,current_evidence,next_action
+Coverage,FAIL,85.4003% line;72.0930% branch,Add meaningful edge-case tests until 95%/85% gate passes.
+RHEL acceptance,BLOCKED,No target VM executed,Owner runs staged pre-reboot/post-reboot workflow on disposable RHEL 9.
+True multi-host,NOT RUN,Three subprocesses share one runner,Test distinct VMs/hosts over approved TLS endpoint.
+Notifications,NOT RUN,Delivery and recovery receipt absent,Implement durable delivery/retry/ack and test firing plus recovery.
+Security scan/SBOM,NOT RUN,No scanner evidence,Run approved scanner and generate SBOM in CI.
+Backup operations,PARTIAL,Local verified one-off backup/restore,"Add schedule, retention rotation, off-host copy and restore drill."
+Soak/scalability,NOT RUN,No long-duration run,"Define safe workload, duration, thresholds and execute."
+Colab,NOT RUN,"Notebook authored, not executed",Run in Colab or identify compatible Jupyter runtime.
+

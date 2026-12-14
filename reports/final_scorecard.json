@@ -1,91 +1,21 @@
 {
-  "snapshot": "feature/enterprise-grade-v2 working tree",
-  "total_points": 72.0,
-  "rating_out_of_10": 7.2,
-  "confidence": "medium-low",
-  "scores": [
-    {
-      "category": "Functional correctness",
-      "score": 7.5,
-      "maximum": 10,
-      "evidence": "Component scripts and safe CLI are present; full target behavior not run."
-    },
-    {
-      "category": "Linux administration depth",
-      "score": 8,
-      "maximum": 10,
-      "evidence": "Identity, storage, Apache, NFS, security, backup, monitoring and systemd modules."
-    },
-    {
-      "category": "Architecture and system design",
-      "score": 7,
-      "maximum": 10,
-      "evidence": "Modular single-server lab with clear boundaries; no fleet architecture."
-    },
-    {
-      "category": "Code quality and maintainability",
-      "score": 7.5,
-      "maximum": 10,
-      "evidence": "Standard library and modular scripts; timeout and portable path handling added."
-    },
-    {
-      "category": "Automation and reproducibility",
-      "score": 7.5,
-      "maximum": 10,
-      "evidence": "Safe CLI and limited Ansible; portable GitHub Actions workflow added."
-    },
-    {
-      "category": "Security and access control",
-      "score": 8,
-      "maximum": 10,
-      "evidence": "Fail-safe runbooks and guarded operations; no live target assessment."
-    },
-    {
-      "category": "Reliability and disaster recovery",
-      "score": 7.5,
-      "maximum": 10,
-      "evidence": "Fixture tests and backup safeguards; command timeout added; RHEL restore not run."
-    },
-    {
-      "category": "Monitoring and observability",
-      "score": 5.5,
-      "maximum": 10,
-      "evidence": "Local threshold report only; no history or alert manager."
-    },
-    {
-      "category": "Testing and CI/CD",
-      "score": 7.5,
-      "maximum": 10,
-      "evidence": "19 Python tests pass locally; hosted Ubuntu workflow run 2 passed; RHEL acceptance remains unavailable."
-    },
-    {
-      "category": "Performance and scalability",
-      "score": 2,
-      "maximum": 5,
-      "evidence": "No representative performance or fleet workload verified."
-    },
-    {
-      "category": "Documentation and developer experience",
-      "score": 4,
-      "maximum": 5,
-      "evidence": "Extensive runbooks and traceability; audit evidence added."
-    }
-  ],
-  "notes": "Engineering judgment from repository inspection and recorded portable execution. RHEL deployment readiness is evaluated separately and remains unverified.",
-  "separate_assessments": {
-    "engineering_implementation_quality_out_of_10": 7.2,
-    "verified_deployment_readiness_out_of_10": 3.5,
-    "industry_relevance_out_of_10": 7.5,
-    "portfolio_hiring_impact_out_of_10": 7.5,
-    "hiring_manager_perspectives_out_of_10": {
-      "Linux_system_administrator": 8.0,
-      "DevOps": 7.5,
-      "SRE": 6.5,
-      "Cloud_infrastructure": 4.5,
-      "Senior_software_engineer": 6.0,
-      "CTO_or_startup_founder": 6.5,
-      "Technical_recruiter": 7.5
-    },
-    "limits": "Single-server lab; no production or RHEL deployment is verified."
-  }
+  "assessment": "conservative scope readiness; not external certification",
+  "score_out_of_100": 83.7,
+  "score_out_of_10": 8.37,
+  "prior_phase3_score": 83.7,
+  "decision": "BLOCKED BY REQUIRED VERIFICATION",
+  "reason": "Coverage is below the explicit gate and target-environment/security/notification/soak checks remain open. No increase claimed from a synthetic local benchmark.",
+  "coverage": {
+    "line_percent": 85.4003,
+    "covered_lines": 1088,
+    "statements": 1274,
+    "branch_percent": 72.093,
+    "covered_branches": 310,
+    "branches": 430,
+    "required_line_percent": 95,
+    "required_branch_percent": 85
+  },
+  "latest_commit": "7fb67a24e467e4077b17397266a5eb45424d8ae1",
+  "generated_at_utc": "2026-12-14T04:48:05+00:00"
 }
+

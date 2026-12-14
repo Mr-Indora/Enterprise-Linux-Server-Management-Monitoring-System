@@ -1,0 +1,10 @@
+{
+  "status": "PASS_ISOLATED_PROCESSES",
+  "client_processes": 3,
+  "hosted_runner_count": 1,
+  "distinct_machines": false,
+  "endpoint": "local integration API",
+  "authenticated_inventory": "verified by CI integration test",
+  "limitation": "Does not establish multi-host network deployment."
+}
+

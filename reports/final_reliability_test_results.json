@@ -1,0 +1,18 @@
+{
+  "status": "PARTIAL",
+  "verified": [
+    "bounded API worker/request handling",
+    "storage rollback/corruption preservation",
+    "missed-interval behavior",
+    "bounded retry",
+    "freshness reporting",
+    "backup restore integrity"
+  ],
+  "not_run": [
+    "long-duration soak",
+    "multi-host network partition",
+    "notification retry/recovery delivery"
+  ],
+  "fault_injection_scope": "disposable local test fixtures only"
+}
+

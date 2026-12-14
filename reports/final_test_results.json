@@ -1,0 +1,55 @@
+{
+  "latest_ci_run": 49,
+  "commit": "7fb67a24e467e4077b17397266a5eb45424d8ae1",
+  "linux_ci": {
+    "compatibility_py39_py312": "PASS",
+    "portable_cli_monitoring_backup": "PASS",
+    "live_linux_smoke": "PASS",
+    "agent_process_integration": "PASS",
+    "monitoring_benchmark": "PASS",
+    "backup_restore_benchmark": "PASS",
+    "coverage_gate": "FAIL"
+  },
+  "coverage": {
+    "line_percent": 85.4003,
+    "covered_lines": 1088,
+    "statements": 1274,
+    "branch_percent": 72.093,
+    "covered_branches": 310,
+    "branches": 430,
+    "required_line_percent": 95,
+    "required_branch_percent": 85
+  },
+  "local_windows": {
+    "cli_tests": {
+      "passed": 20,
+      "status": "PASS"
+    },
+    "backup_tests": {
+      "passed": 3,
+      "status": "PASS"
+    },
+    "agent_tests": {
+      "passed": 2,
+      "status": "PASS"
+    },
+    "api_config_tests": {
+      "passed": 5,
+      "status": "PASS"
+    },
+    "full_monitoring_module": {
+      "errors": 5,
+      "status": "ENVIRONMENT_LIMIT",
+      "reason": "Linux os.statvfs and POSIX path assumptions"
+    }
+  },
+  "not_run": [
+    "RHEL VM reboot acceptance",
+    "true multi-machine",
+    "notification delivery",
+    "security scan and SBOM",
+    "long soak/load",
+    "Google Colab"
+  ]
+}
+

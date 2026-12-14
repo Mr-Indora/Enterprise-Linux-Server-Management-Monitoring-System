@@ -1,0 +1,7 @@
+{
+  "status": "NOT RUN",
+  "firing_delivery": "NOT VERIFIED",
+  "recovery_delivery": "NOT VERIFIED",
+  "reason": "No outbound receiver configured; notification lifecycle remains an open gap."
+}
+

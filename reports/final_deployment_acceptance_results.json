@@ -1,0 +1,9 @@
+{
+  "status": "BLOCKED",
+  "target": "RHEL 9 VM",
+  "host_install": "NOT RUN",
+  "systemd_runtime": "NOT RUN",
+  "real_reboot": "NOT RUN",
+  "reason": "No disposable RHEL 9 virtual machine was available. Portable CI is not target-host acceptance."
+}
+

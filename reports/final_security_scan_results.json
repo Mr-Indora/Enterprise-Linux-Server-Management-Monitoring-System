@@ -1,0 +1,8 @@
+{
+  "status": "NOT RUN",
+  "scanner": null,
+  "findings": null,
+  "sbom": "NOT GENERATED",
+  "reason": "No scanner or SBOM execution was available; no clean-scan claim is made."
+}
+

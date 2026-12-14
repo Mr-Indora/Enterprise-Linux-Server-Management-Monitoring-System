@@ -13,12 +13,12 @@ import tempfile
 import threading
 import time
 import unittest
-from elsm.monitoring.api import create_server
-from elsm.monitoring.store import MetricsStore
-
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 
+from elsm.monitoring.api import create_server
+from elsm.monitoring.store import MetricsStore
 
 class MultiNodeAgentSmoke(unittest.TestCase):
     def test_three_process_agents_authenticate_persist_and_render_inventory(self):

@@ -75,7 +75,7 @@ def _prometheus(store: MetricsStore, now: datetime | None = None, freshness_seco
             age = (now.astimezone(timezone.utc) - observed).total_seconds()
             last_seen = observed.timestamp()
             valid_age = math.isfinite(age) and age >= 0
-        except (KeyError, TypeError, ValueError, OverflowError):
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
             age, last_seen, valid_age = float("inf"), 0.0, False
         samples.append(f'elsm_up{{host="{host_label}"}} {int(valid_age and age <= freshness_seconds)}')
         samples.append(f'elsm_last_seen_timestamp_seconds{{host="{host_label}"}} {last_seen:.3f}')
@@ -430,4 +430,5 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
 def prometheus_payload(store: MetricsStore, freshness_seconds: int = _FRESHNESS_SECONDS,
                        now: datetime | None = None) -> bytes:
     return _prometheus(store, now, freshness_seconds)
+
 

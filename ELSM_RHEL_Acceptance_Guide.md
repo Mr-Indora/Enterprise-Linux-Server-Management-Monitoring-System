@@ -11,7 +11,7 @@ Record `cat /etc/redhat-release`, `uname -a`, `python3 --version`, `getenforce`,
 ## 2. Install and pre-reboot acceptance
 
 1. Take the VM snapshot; save the full branch SHA and sanitized command log.
-2. Review and run the script help: `sudo bash tests/manual/rhel9-monitoring-acceptance.sh --help` (or its usage form shown by the checked-out revision).
+2. Read the script usage at its end (`pre-reboot`, `post-reboot`, `cleanup [--purge-data]`) and inspect each phase before use.
 3. Run `sudo bash tests/manual/rhel9-monitoring-acceptance.sh pre-reboot`.
 4. Preserve the script's staged state and the pre-reboot report. Verify the dedicated service account, ownership/modes, credential permissions, API readiness/authentication, fresh sample, enabled units and selected Python executable.
 5. Check `getenforce` remains `Enforcing`; inspect audit denials rather than disabling SELinux. Review firewalld rules and confirm the default API bind is loopback. For remote TLS, use a test certificate and verify certificate validation; do not expose an unauthenticated service.

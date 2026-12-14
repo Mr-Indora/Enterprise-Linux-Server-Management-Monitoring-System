@@ -81,8 +81,8 @@
   "ci": {
     "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331735994",
     "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331750749",
-    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49331736093",
-    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49331751011"
+    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331736093",
+    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331751011"
   },
   "security_summary": "Trivy reports 11 HIGH package findings across six CVEs in Grafana 13.4.0 and Alertmanager v0.35.1.",
   "generated_at_utc": "2026-12-14T16:20:00Z"

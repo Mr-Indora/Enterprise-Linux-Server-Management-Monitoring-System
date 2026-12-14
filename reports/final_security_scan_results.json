@@ -3,8 +3,8 @@
   "generated_at_utc": "2026-12-14T16:14:21Z",
   "overall_status": "FAIL_RELEASE_GATE",
   "runs": {
-    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49331736093",
-    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49331751011"
+    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331736093",
+    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331751011"
   },
   "jobs": {
     "codeql": "PASS_ANALYSIS_COMPLETED_ALERT_COUNT_NOT_EXTRACTED",
@@ -76,5 +76,5 @@
     "grafana": "https://github.com/grafana/grafana/releases",
     "alertmanager": "https://github.com/prometheus/alertmanager/releases"
   },
-  "trivy_artifacts": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49331736093/artifacts"
+  "trivy_artifacts": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331736093/artifacts"
 }

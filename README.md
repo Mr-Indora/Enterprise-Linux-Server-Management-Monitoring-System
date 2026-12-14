@@ -337,3 +337,5 @@ The latest verified portable CI run passed all six jobs on [push](https://github
 The release remains **BLOCKED**: Trivy reports 11 HIGH image package findings, and RHEL 9 acceptance has not run because no disposable VM was available. The security workflow and owner requirements are recorded in [reports/final_engineering_report.md](reports/final_engineering_report.md) and [ELSM_RHEL_Acceptance_Guide.md](ELSM_RHEL_Acceptance_Guide.md). The notebook ran under GitHub-hosted Linux Jupyter, not Colab.
 
 Download the `ELSM_v2_Release_Candidate` and `ELSM_Final_Engineering_Evidence` workflow artifacts from the portable CI run. These are CI artifacts, not a GitHub Release.
+
+For a time-boxed recruiter walkthrough and an evidence-first technical walkthrough, see [ELSM demo guide](docs/ELSM_Demo_Guide.md). Five resume-ready bullets are in [reports/resume_bullets.md](reports/resume_bullets.md). The live CI dashboard screenshot (ephemeral Ubuntu run, not RHEL proof) is attached to [push run 133](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49337704407/artifacts).

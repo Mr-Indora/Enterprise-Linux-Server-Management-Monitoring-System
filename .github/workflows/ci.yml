@@ -258,6 +258,8 @@ jobs:
               'ELSM_RHEL_Acceptance_Guide.md',
               'ELSM_Final_Validation.ipynb',
               'docs/ELSM_Module_Learning_Guide.md',
+              'docs/ELSM_Demo_Guide.md',
+              'reports/resume_bullets.md',
               'docs/evidence/ELSM Apache Dashboard on RHEL.png',
           ]
           with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:

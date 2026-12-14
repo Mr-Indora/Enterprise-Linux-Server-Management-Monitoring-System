@@ -13,6 +13,6 @@ Built a Linux administration and monitoring lab with a small Python modular mono
 
 ## Portfolio evidence
 
-Link the repository and PR #1. State that the latest hosted run passed compatibility, portable tests, live Linux smoke, agent-process integration, and benchmark jobs, but failed the configured coverage threshold: 85.4003% lines and 72.0930% branches vs 95%/85%. RHEL reboot acceptance, true multi-host deployment, notification delivery, vulnerability scanning/SBOM, off-host backup retention, and soak/load evidence remain pending.
+Link the repository and PR #1. State that the latest hosted run passed compatibility, portable tests, live Linux smoke, agent-process integration, and benchmark jobs, but failed the configured coverage threshold: 84.5633% lines and 72.9911% branches vs 95%/85%. RHEL reboot acceptance, true multi-host deployment, notification delivery, vulnerability scanning/SBOM, off-host backup retention, and soak/load evidence remain pending.
 
 Do not describe this as deployed enterprise production monitoring.

@@ -6,15 +6,15 @@
   "decision": "BLOCKED BY REQUIRED VERIFICATION",
   "reason": "Coverage is below the explicit gate and target-environment/security/notification/soak checks remain open. No increase claimed from a synthetic local benchmark.",
   "coverage": {
-    "line_percent": 85.4003,
-    "covered_lines": 1088,
-    "statements": 1274,
-    "branch_percent": 72.093,
-    "covered_branches": 310,
-    "branches": 430,
+    "line_percent": 84.5633,
+    "covered_lines": 1123,
+    "statements": 1328,
+    "branch_percent": 72.9911,
+    "covered_branches": 327,
+    "branches": 448,
     "required_line_percent": 95,
     "required_branch_percent": 85
   },
-  "latest_commit": "a6fc6c694eccbfb4e6f7db91db3bf59012a5b91a",
-  "generated_at_utc": "2026-12-14T05:24:02+00:00"
+  "latest_commit": "1630e0153b25c99ee624c98f1d88227c5f8e9bd6",
+  "generated_at_utc": "2026-12-14T05:43:26+00:00"
 }

@@ -1,6 +1,6 @@
 # ELSM Final Engineering Report
 
-Generated: 2026-12-14T05:24:02+00:00
+Generated: 2026-12-14T05:43:26+00:00
 
 ## Release status
 
@@ -14,7 +14,7 @@ The CI workflow covers Python 3.9–3.12, Linux smoke tests, agent-process integ
 
 ## Measured verification
 
-At commit a6fc6c694eccbfb4e6f7db91db3bf59012a5b91a, GitHub Actions run 53 passed the compatibility jobs, portable CLI/API/backup tests, live Linux smoke, agent-process integration, monitoring benchmark, and backup/restore benchmark. The coverage job failed its explicit gate: 85.4003% line coverage (1088/1274 statements) and 72.0930% branch coverage (310/430 branches), below required 95% and 85%. Coverage JSON/XML/HTML and benchmark artifacts were retained.
+At commit 1630e0153b25c99ee624c98f1d88227c5f8e9bd6, GitHub Actions run 57 passed the compatibility jobs, portable CLI/API/backup tests, live Linux smoke, agent-process integration, monitoring benchmark, backup/restore benchmark, and Bash syntax checks. The coverage job failed its explicit gate: 84.5633% line coverage (1123/1328 statements) and 72.9911% branch coverage (327/448 branches), below required 95% and 85%. Coverage JSON/XML/HTML and benchmark artifacts were retained.
 
 Local Windows checks: CLI 20 passed; backup/restore 9 passed; agent ingestion 2 passed; API/config 5 passed. The full monitoring test module had 5 environment-specific errors on Windows (Linux os.statvfs and POSIX path assumptions), so Windows is not presented as the supported integration runtime.
 

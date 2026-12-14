@@ -3,7 +3,7 @@ Telemetry schema and bounds,PASS,"Hosted Linux tests exercise bounds, schema and
 Per-node authenticated ingestion,PASS,Integration launches three client processes on one hosted Linux runner; not independent hosts.
 SQLite online backup/restore,PASS,Unit tests and 250-row synthetic local benchmark; integrity_check=ok.
 Python 3.9-3.12 compatibility,PASS,Latest hosted matrix passed.
-Monitoring coverage threshold,FAIL,85.4003% line and 72.0930% branch vs 95%/85% gate.
+Monitoring coverage threshold,FAIL,84.5633% line and 72.9911% branch vs 95%/85% gate.
 RHEL 9 host install/reboot acceptance,BLOCKED,No disposable RHEL 9 VM was available to this run.
 Multi-machine deployment,NOT RUN,All CI agents used one hosted Linux runner.
 Outbound notification delivery and recovery,NOT RUN,No receiver credentials/endpoint; lifecycle not verified.

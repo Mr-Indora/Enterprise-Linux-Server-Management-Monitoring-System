@@ -1,5 +1,5 @@
 gap,status,current_evidence,next_action
-Coverage,FAIL,85.4003% line;72.0930% branch,Add meaningful edge-case tests until 95%/85% gate passes.
+Coverage,FAIL,84.5633% line;72.9911% branch,Add meaningful edge-case tests until 95%/85% gate passes.
 RHEL acceptance,BLOCKED,No target VM executed,Owner runs staged pre-reboot/post-reboot workflow on disposable RHEL 9.
 True multi-host,NOT RUN,Three subprocesses share one runner,Test distinct VMs/hosts over approved TLS endpoint.
 Notifications,NOT RUN,Delivery and recovery receipt absent,Implement durable delivery/retry/ack and test firing plus recovery.

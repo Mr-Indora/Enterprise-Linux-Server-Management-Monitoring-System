@@ -1,13 +1,13 @@
 {
-  "source": "GitHub Actions run 53 coverage artifact",
-  "line_coverage_percent": 85.4003,
-  "covered_lines": 1088,
-  "statements": 1274,
-  "branch_coverage_percent": 72.093,
-  "covered_branches": 310,
-  "branches": 430,
+  "source": "GitHub Actions run 57 coverage artifact",
+  "line_coverage_percent": 84.5633,
+  "covered_lines": 1123,
+  "statements": 1328,
+  "branch_coverage_percent": 72.9911,
+  "covered_branches": 327,
+  "branches": 448,
   "gate_line_percent": 95,
   "gate_branch_percent": 85,
-  "raw_html_xml_json_artifact": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49215840925",
+  "raw_html_xml_json_artifact": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49221007100",
   "note": "This summary is not the raw coverage.py report; download the linked run artifact for raw reports."
 }

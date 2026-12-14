@@ -143,7 +143,7 @@ No. It is a single 250-row synthetic local run; it provides no capacity or RPO/R
 
 ## Q88. What coverage did the latest hosted run measure?
 
-85.4003% line (1088/1274 statements) and 72.0930% branch (310/430), below the retained 95% and 85% thresholds.
+84.5633% line (1123/1328 statements) and 72.9911% branch (327/448), below the retained 95% and 85% thresholds.
 
 ## Q89. Why keep the coverage gate when it fails?
 

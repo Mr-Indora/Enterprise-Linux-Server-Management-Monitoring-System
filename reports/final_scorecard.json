@@ -1,31 +1,89 @@
 {
-  "assessment": "conservative project scope readiness; not external certification",
-  "score_out_of_100": 83.7,
-  "score_out_of_10": 8.37,
-  "prior_phase3_score": 83.7,
-  "score_note": "Retained the repository's existing assessment because no calibrated scoring rubric is defined; this is not a newly measured release score.",
+  "rubric": "Original Phase 3 weighted 100-point rubric; criteria and weights unchanged.",
+  "score_out_of_100": 86.6,
+  "score_out_of_10": 8.66,
   "decision": "BLOCKED",
-  "reason": "Coverage gates pass. Security workflow still reports 11 HIGH package findings in the current Grafana and Alertmanager images. Persistent webhook delivery, continuous offline/reconnect agent verification, scheduled retention/off-host backup, Ansible role validation, bounded soak, and RHEL 9 acceptance are not complete.",
+  "decision_reason": "Portable engineering checks pass, but the image vulnerability gate reports 11 HIGH findings and genuine RHEL 9 acceptance is not available. Separate-machine and actual off-host backup verification are also outstanding.",
+  "scores": {
+    "functional_correctness": {
+      "score": 9,
+      "weight": 10,
+      "reason": "Authenticated per-node telemetry, query-driven offline/recovery incidents, durable webhook firing/recovery, and scheduled backup/failure incident paths are implemented and tested; independent remote-host polling remains unverified."
+    },
+    "linux_administration_depth": {
+      "score": 8,
+      "weight": 10,
+      "reason": "Systemd install/rollback, backup timer, safe permissions, and staged acceptance code exist; no RHEL 9 VM execution or SELinux/firewalld host acceptance."
+    },
+    "architecture": {
+      "score": 8.4,
+      "weight": 10,
+      "reason": "Small Python modular monolith retained with bounded API, SQLite outbox and optional integrations; availability evaluation is inventory-query-driven and not a distributed polling control plane."
+    },
+    "code_quality": {
+      "score": 9,
+      "weight": 10,
+      "reason": "Input bounds, durable state transitions, restore validation and focused fault-path tests; CLI and backup module coverage remains lower than other modules."
+    },
+    "automation": {
+      "score": 8.8,
+      "weight": 10,
+      "reason": "Portable CI, scheduled systemd backup, reusable Ansible role with syntax/lint checks; Ansible target application and idempotency remain unverified."
+    },
+    "security": {
+      "score": 7.4,
+      "weight": 10,
+      "reason": "Authentication, bounds, TLS floor, destination allowlisting, Gitleaks, CodeQL, Bandit, pip-audit and SBOM generation are exercised; Trivy still finds 11 HIGH image package findings."
+    },
+    "reliability": {
+      "score": 8.9,
+      "weight": 10,
+      "reason": "Webhook retry/lease recovery, backup failure incidents, 30-second soak and restart/failure tests are verified on hosted Ubuntu; no RHEL reboot, multi-machine partition or long-duration soak."
+    },
+    "monitoring": {
+      "score": 8.9,
+      "weight": 10,
+      "reason": "Three node identities repeatedly sent telemetry with per-node offline/recovery behavior; all clients/API ran on one runner, not three independently hosted endpoints."
+    },
+    "testing": {
+      "score": 9.5,
+      "weight": 10,
+      "reason": "All six portable-quality jobs pass on push and PR; strict coverage, integration, backup scheduling, soak, Ansible syntax/lint and Linux Jupyter notebook execute. Security workflow remains red on Trivy."
+    },
+    "performance": {
+      "score": 4.3,
+      "weight": 5,
+      "reason": "30-second measured soak and point benchmarks include CPU, RSS, database growth, API and node recovery; no alternating same-runner baseline comparison or long soak."
+    },
+    "documentation": {
+      "score": 4.4,
+      "weight": 5,
+      "reason": "Final evidence, limitations, owner RHEL procedure and learning guide are updated; several environment-dependent acceptance items remain blocked."
+    }
+  },
+  "previous_scores": {
+    "original_main": 68.5,
+    "phase1": 72,
+    "phase2": 80.5,
+    "phase3": 83.7
+  },
+  "score_note": "Conservative portfolio engineering assessment under the unchanged category weights; not external certification and not deployment readiness. No credit awarded for RHEL or separate-machine execution.",
+  "evidence_commit": "c821240662624c322635092bdb829c22e0c3c8bf",
   "coverage": {
-    "line_percent": 96.1596,
-    "covered_lines": 1277,
-    "statements": 1328,
-    "branch_percent": 92.6339,
-    "covered_branches": 415,
-    "branches": 448,
-    "required_line_percent": 95,
-    "required_branch_percent": 85
+    "line_percent": 95.0896,
+    "covered_lines": 1433,
+    "statements": 1507,
+    "branch_percent": 91.6667,
+    "covered_branches": 462,
+    "branches": 504,
+    "monitoring_tests": 77
   },
-  "security": {
-    "codeql": "analysis completed and uploaded; alert count not extracted",
-    "gitleaks": "full-history scan passed",
-    "bandit": "no MEDIUM/HIGH findings; one LOW B603 constrained systemctl invocation",
-    "pip_audit": "passed; no direct runtime packages are declared",
-    "python_sbom": "generated",
-    "container_sboms": "generated for Compose images",
-    "source_and_config_trivy": "no HIGH/CRITICAL findings",
-    "container_trivy": "11 HIGH package findings across Grafana 13.4.0 and Alertmanager v0.35.1"
+  "ci": {
+    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331735994",
+    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331750749",
+    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49331736093",
+    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-System/actions/runs/49331751011"
   },
-  "evidence_commit": "f16db8951e3a153564118f40a6ec4d3c5a563577",
-  "generated_at_utc": "2026-12-14T14:59:07Z"
+  "security_summary": "Trivy reports 11 HIGH package findings across six CVEs in Grafana 13.4.0 and Alertmanager v0.35.1.",
+  "generated_at_utc": "2026-12-14T16:20:00Z"
 }

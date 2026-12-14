@@ -1,20 +1,29 @@
 {
-  "archive_bytes": 16332,
-  "archive_sha256": "9773721573bc8f0f2cfdc4fd2bbdd4e93921ab299a705e61a57c19153a70b9d6",
-  "backup_ms": 91.203,
-  "compression_ratio_archive_to_db": 0.0623016357421875,
-  "data_origin": "synthetic local fixture records; not real hosts",
-  "database_bytes": 262144,
-  "integrity_check": "ok",
-  "restore_ms": 28.431,
-  "restored_rows": 250,
-  "rpo_rto_claim": "none; short synthetic local measurement only",
-  "runtime": {
-    "os": "Windows-11-10.0.22621-SP0",
-    "python": "3.12.16"
+  "evidence_commit": "c821240662624c322635092bdb829c22e0c3c8bf",
+  "status": "PASS_LOCAL_BACKUP_SCHEDULER_AND_RESTORE_INTEGRATION",
+  "scheduler": {
+    "runs": 3,
+    "retention_limit": 2,
+    "archives_after_rotation": 2,
+    "failure_injected": "fake local rsync exits 1",
+    "failure_recorded": true,
+    "critical_incident_opened": true,
+    "pending_firing_outbox_event": true,
+    "actual_offhost_transfer": "NOT RUN"
   },
-  "sample_count": 250,
-  "setup_ms": 12035.928,
-  "source_rows": 250,
-  "status": "verified"
+  "restore_benchmark": {
+    "sample_count": 250,
+    "data_origin": "synthetic local SQLite fixture; not real host telemetry",
+    "archive_bytes": 14854,
+    "backup_ms": 4.962,
+    "restore_ms": 1.787,
+    "integrity_check": "ok"
+  },
+  "safety": {
+    "online_sqlite_backup_api": true,
+    "checksum_validation": true,
+    "restore_does_not_overwrite": true,
+    "invalid_restore_tests": true
+  },
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331735994"
 }

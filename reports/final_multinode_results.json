@@ -1,9 +1,38 @@
 {
-  "status": "PASS_ISOLATED_PROCESSES",
+  "evidence_commit": "c821240662624c322635092bdb829c22e0c3c8bf",
+  "status": "PARTIAL_LOCAL_PROCESS_LIFECYCLE",
   "client_processes": 3,
-  "hosted_runner_count": 1,
+  "physical_hosts": 1,
   "distinct_machines": false,
-  "endpoint": "local integration API",
-  "authenticated_inventory": "verified by CI integration test",
-  "limitation": "Does not establish multi-host network deployment."
+  "api": "local integration API",
+  "inventory_rows": 0,
+  "data_type": "live Linux telemetry collection from local client processes, not synthetic SQLite inventory fixtures",
+  "soak": {
+    "duration_seconds": 30.001,
+    "collections": {
+      "attempted": 144,
+      "succeeded": 144,
+      "success_percent": 100
+    },
+    "per_node": {
+      "soak-node-1": {
+        "attempts": 49,
+        "successes": 49
+      },
+      "soak-node-2": {
+        "attempts": 49,
+        "successes": 49
+      },
+      "soak-node-3": {
+        "attempts": 46,
+        "successes": 46
+      }
+    },
+    "offline_incident_opened": true,
+    "offline_detection_seconds": 1.863,
+    "threshold_override_seconds": 2,
+    "recovery_seconds": 0.087
+  },
+  "limitation": "Client processes and API shared one GitHub-hosted Ubuntu machine. This does not prove three independent network endpoints or separate-machine deployment.",
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331735994"
 }

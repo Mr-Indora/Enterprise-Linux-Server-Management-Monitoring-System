@@ -1,8 +1,19 @@
 {
-  "status": "BLOCKED",
-  "target": "RHEL 9 VM",
-  "host_install": "NOT RUN",
-  "systemd_runtime": "NOT RUN",
-  "real_reboot": "NOT RUN",
-  "reason": "No disposable RHEL 9 virtual machine was available. Portable CI is not target-host acceptance."
+  "evidence_commit": "c821240662624c322635092bdb829c22e0c3c8bf",
+  "status": "BLOCKED_TARGET_ACCEPTANCE",
+  "host": "RHEL 9 disposable VM",
+  "authorized_vm_available": false,
+  "installer_and_systemd_artifacts": "implemented; not executed on RHEL",
+  "portable_checks": {
+    "python_3_9_to_3_12": "PASS",
+    "ansible_syntax": "PASS",
+    "ansible_lint": "PASS"
+  },
+  "reboot_acceptance": "NOT RUN",
+  "selinux_enforcing": "NOT RUN",
+  "firewalld": "NOT RUN",
+  "LVM_XFS": "NOT RUN",
+  "Apache_NFS": "NOT RUN",
+  "crash_recovery_on_RHEL": "NOT RUN",
+  "owner_steps": "See ELSM_RHEL_Acceptance_Guide.md. Owner must provision disposable VM, run pre-reboot phase, reboot manually, verify post-reboot persistence, record evidence, then explicitly run cleanup."
 }

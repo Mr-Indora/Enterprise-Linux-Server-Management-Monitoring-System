@@ -7,7 +7,7 @@ A reproducible, RHCSA-aligned administration lab for a private RHEL 9 environmen
 > **Virtualization:** VMware Workstation  
 > **Focus:** Linux administration, Bash automation, security, monitoring, backup, and recovery
 
-This is a **single-project Linux administration and monitoring lab**, not a production blueprint. It has no high availability, centralized identity, public API default, fleet-wide offline alerting, or verified RHEL 9 deployment in this release. The Python monitoring service can accept operator-enrolled per-node telemetry, but the CI agent processes all run on one hosted Linux machine.
+This is a **single-project Linux administration and monitoring lab**, not a production blueprint. It has no high availability, centralized identity or public API default. Authenticated per-node telemetry, query-driven offline/recovery incidents, persistent webhook delivery and scheduled backup are implemented and CI-tested. The agent processes used for the soak run on one hosted Linux machine, and no RHEL 9 host deployment has been accepted.
 
 ## Project Showcase
 
@@ -74,8 +74,8 @@ These images are intended to document testing workflows. Refer to the test scrip
 - **Backup and recovery:** Scheduled local backups and restore-to-temporary-path testing.
 - **Health reporting:** Read-only system and service health reports.
 - **Python monitoring service:** Linux CPU, memory, filesystem, network, process, and systemd collection with SQLite history, alert/incident state, authenticated read-only API, dashboard, and Prometheus exposition.
-- **Per-node telemetry ingestion:** Stable node IDs with unique bearer tokens, TLS required for remote binds, payload bounds, timestamp replay checks, and central history. Tokens are operator-provisioned; there is no automatic enrollment or fleet-wide offline incident lifecycle.
-- **SQLite recovery:** Online SQLite backup to checksummed ZIP and verified restore to a new path; no scheduler, retention rotation, or off-host transfer is included for this database feature.
+- **Per-node telemetry ingestion:** Stable node IDs with unique bearer tokens, TLS required for remote binds, payload bounds, timestamp replay checks, and central history. Tokens are operator-provisioned; stale/offline incidents are updated when authenticated host inventory is queried. Continuous remote polling across separate machines is not implemented or verified.
+- **SQLite recovery:** Online SQLite backup to checksummed ZIP and verified restore to a new path; the systemd backup timer applies local retention, reports failure incidents, and supports an optional constrained rsync destination. CI tests local rotation and a simulated transfer failure; a real off-host transfer remains unverified.
 - **Testing and automation:** Static checks, unit tests, integration checks, and text/JSON reports.
 - **Central CLI:** `bin/elsm` provides test discovery, preflight, validation, status, planning, and reporting workflows.
 
@@ -119,7 +119,7 @@ See [Architecture](docs/architecture.md), [Network Plan](docs/network-plan.md), 
 | Backup | Scheduled archive-based backups and restore verification |
 | Monitoring | Python 3.9+, SQLite, systemd, authenticated HTTP API, Prometheus, Grafana, Alertmanager, Node Exporter |
 | Testing | Shell tests, Python unit/API/integration tests, Linux CI, bounded benchmarks |
-| Optional extension | Ansible examples; reusable enterprise deployment roles are not verified |
+| Automation | Focused Ansible role; syntax and lint pass in CI, target deployment/idempotency not run |
 | Virtualization | VMware Workstation |
 
 ## Repository Structure
@@ -254,7 +254,7 @@ ELSM does **not** claim a fully automated, end-to-end deployment.
 - Identity, service, network, and security changes must follow their component runbooks.
 - `bin/elsm deploy --profile lab` is plan-only and reports `BLOCKED` rather than making partial or unsafe changes.
 - `tests/integration/elsm-status` is a read-only verification tool, not an installer or remediation tool.
-- The optional Ansible extension manages a limited set of identity primitives. It does not deploy the entire ELSM stack.
+- The focused Ansible role deploys the monitoring service and backup timer. CI validates syntax and lint; target application and idempotency remain unverified.
 
 Never assume `/dev/sdb` is the correct disk. Review the device identity and contents, and explicitly confirm the intended operation before running destructive storage commands.
 
@@ -328,3 +328,12 @@ Phase 2 interview discussion prompts are in [reports/phase2_interview_notes.md](
 ## Monitoring v2
 
 The Linux monitoring engine, API, dashboard, and optional Prometheus stack are documented in [docs/monitoring-v2.md](docs/monitoring-v2.md). The monitoring components use only the Python standard library; Prometheus/Grafana are optional containerized integrations.
+
+
+## Phase 4 engineering evidence
+
+The latest verified portable CI run passed all six jobs on [push](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331735994) and [PR](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49331750749). Monitoring coverage was 95.0896% line and 91.6667% branch (77 tests). A 30-second hosted Ubuntu soak recorded 144/144 collection successes, zero API errors, 3,348 KiB process RSS growth and 176,128 bytes database/WAL growth. Three agent client processes shared one runner; this is not multi-machine evidence. The local webhook receiver, backup rotation/failure path and Ansible syntax/lint also passed CI checks.
+
+The release remains **BLOCKED**: Trivy reports 11 HIGH image package findings, and RHEL 9 acceptance has not run because no disposable VM was available. The security workflow and owner requirements are recorded in [reports/final_engineering_report.md](reports/final_engineering_report.md) and [ELSM_RHEL_Acceptance_Guide.md](ELSM_RHEL_Acceptance_Guide.md). The notebook ran under GitHub-hosted Linux Jupyter, not Colab.
+
+Download the `ELSM_v2_Release_Candidate` and `ELSM_Final_Engineering_Evidence` workflow artifacts from the portable CI run. These are CI artifacts, not a GitHub Release.

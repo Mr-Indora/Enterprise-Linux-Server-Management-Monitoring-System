@@ -87,6 +87,7 @@ jobs:
             ${{ runner.temp }}/elsm-coverage-html/
           if-no-files-found: ignore
   portable-checks:
+    needs: monitoring-coverage
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -109,14 +110,14 @@ jobs:
           import os
           import zipfile
           root = Path('.')
-          output = Path(os.environ['RUNNER_TEMP']) / 'ELSM_Final_Complete_Project.zip'
+          output = Path(os.environ['RUNNER_TEMP']) / 'ELSM_v2_Release_Candidate.zip'
           excluded = {'.git', '.venv', '__pycache__', '.pytest_cache', '.mypy_cache', 'dist', 'build'}
           with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
               for path in root.rglob('*'):
                   relative = path.relative_to(root)
                   if not path.is_file() or any(part in excluded for part in relative.parts):
                       continue
-                  if relative.parts[:1] == ('reports',) and (relative.name.startswith('phase3_') or relative.name in {'final_engineering_report.md', 'final_scorecard.json'}):
+                  if relative.parts[:1] == ('reports',) and (relative.name.startswith('phase3_') or False):
                       continue
                   if relative.parts[:1] == ('output',) and relative.name == 'ELSM_Final_Complete_Project.zip':
                       continue
@@ -126,7 +127,7 @@ jobs:
       - name: Upload complete source and release package
         uses: actions/upload-artifact@v6
         with:
-          name: elsm-final-complete-project
+          name: ELSM_v2_Release_Candidate
           path: ${{ runner.temp }}/ELSM_Final_Complete_Project.zip
           if-no-files-found: error
       - name: Run Python CLI tests
@@ -229,3 +230,60 @@ jobs:
           bash tests/unit/test-config-validation.sh
           bash tests/unit/test-health-thresholds.sh
           bash tests/unit/test-storage-validation.sh
+      - name: Download raw coverage evidence for release bundle
+        uses: actions/download-artifact@v6
+        with:
+          name: elsm-phase3-coverage-evidence
+          path: ${{ runner.temp }}/elsm-coverage-evidence
+      - name: Build final engineering evidence archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          import zipfile
+          root = Path('.')
+          temp = Path(os.environ['RUNNER_TEMP'])
+          archive_path = temp / 'ELSM_Final_Engineering_Evidence.zip'
+          selected = [
+              'reports/coverage.json',
+              'reports/final_scorecard.json',
+              'reports/final_acceptance_matrix.csv',
+              'reports/final_gap_register.csv',
+              'reports/final_security_scan_results.json',
+              'reports/final_engineering_report.md',
+              'reports/final_notification_delivery_results.json',
+              'reports/final_multinode_results.json',
+              'reports/final_backup_restore_results.json',
+              'reports/final_deployment_acceptance_results.json',
+              'ELSM_RHEL_Acceptance_Guide.md',
+              'ELSM_Final_Validation.ipynb',
+              'docs/ELSM_Module_Learning_Guide.md',
+              'docs/evidence/ELSM Apache Dashboard on RHEL.png',
+          ]
+          with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for name in selected:
+                  path = root / name
+                  if path.is_file():
+                      archive.write(path, name)
+              generated = [
+                  temp / 'elsm-monitoring-soak.json',
+                  temp / 'elsm-backup-restore-benchmark.json',
+                  temp / 'elsm-plan-benchmark.json',
+                  temp / 'elsm-dashboard.png',
+              ]
+              for path in generated:
+                  if path.is_file():
+                      archive.write(path, f'ci-generated/{path.name}')
+              coverage = temp / 'elsm-coverage-evidence'
+              if coverage.exists():
+                  for path in coverage.rglob('*'):
+                      if path.is_file():
+                          archive.write(path, f'coverage-raw/{path.relative_to(coverage).as_posix()}')
+          print(f'Created {archive_path} ({archive_path.stat().st_size} bytes)')
+          PY
+      - name: Upload final engineering evidence archive
+        uses: actions/upload-artifact@v6
+        with:
+          name: ELSM_Final_Engineering_Evidence
+          path: ${{ runner.temp }}/ELSM_Final_Engineering_Evidence.zip
+          if-no-files-found: error

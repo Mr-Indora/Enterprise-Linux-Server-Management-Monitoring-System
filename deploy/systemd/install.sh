@@ -3,9 +3,22 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 if (( EUID != 0 )); then echo "FAIL: run install.sh as root." >&2; exit 1; fi
-PYTHON="${PYTHON:-python3}"
-"$PYTHON" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' || {
-  echo "FAIL: Python 3.10 or newer is required (RHEL 9 default Python 3.9 is insufficient)." >&2; exit 1;
+PYTHON="${ELSM_PYTHON:-}"
+if [[ -z "$PYTHON" ]]; then
+  for candidate in python3 python3.12 python3.11 python3.10 python3.9; do
+    if ! command -v "$candidate" >/dev/null 2>&1; then continue; fi
+    resolved="$(command -v "$candidate")"
+    if "$resolved" -c 'import sys,venv; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' 2>/dev/null; then
+      PYTHON="$resolved"
+      break
+    fi
+  done
+fi
+[[ -n "$PYTHON" ]] || { echo "FAIL: Python 3.9+ with venv support is required, or set ELSM_PYTHON." >&2; exit 1; }
+command -v "$PYTHON" >/dev/null 2>&1 || [[ -x "$PYTHON" ]] || { echo "FAIL: ELSM_PYTHON is not executable: $PYTHON" >&2; exit 1; }
+PYTHON="$(command -v "$PYTHON" 2>/dev/null || readlink -f "$PYTHON")"
+"$PYTHON" -c 'import sys,venv; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' || {
+  echo "FAIL: selected Python must be 3.9+ with venv support: $PYTHON" >&2; exit 1;
 }
 
 if ! getent group elsm >/dev/null; then groupadd --system elsm; fi
@@ -25,7 +38,9 @@ cp -a "$ROOT/elsm" "$stage/elsm"
 chown -R root:root "$stage"
 chmod -R u=rwX,go=rX "$stage"
 chmod -R go-w "$stage"
-"$PYTHON" -m compileall -q "$stage/elsm"
+"$PYTHON" -m venv "$stage/venv" || { echo "FAIL: selected interpreter lacks venv support: $PYTHON" >&2; exit 1; }
+"$stage/venv/bin/python" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)'
+"$stage/venv/bin/python" -m compileall -q "$stage/elsm"
 
 if [[ -d /opt/elsm ]]; then
   backup="/opt/elsm.rollback.$(date -u +%Y%m%dT%H%M%SZ).$$"
@@ -43,6 +58,12 @@ if [[ ! -e /etc/elsm/api-token ]]; then
   chown root:root /etc/elsm/api-token
   chmod 0600 /etc/elsm/api-token
 fi
+if [[ ! -e /etc/elsm/agent-tokens ]]; then
+  install -o root -g root -m 0600 /dev/null /etc/elsm/agent-tokens
+  printf '{}\n' > /etc/elsm/agent-tokens
+fi
+chown root:root /etc/elsm/agent-tokens
+chmod 0600 /etc/elsm/agent-tokens
 chown root:root /etc/elsm/api-token
 chmod 0600 /etc/elsm/api-token
 install -o root -g root -m 0644 "$ROOT/deploy/systemd/elsm-monitor.service" /usr/lib/systemd/system/elsm-monitor.service
@@ -59,7 +80,7 @@ rollback() {
   systemctl daemon-reload
   if [[ -d /opt/elsm ]]; then systemctl start elsm-monitor.service elsm-api.service || true; fi
 }
-if ! (cd / && PYTHONPATH=/opt/elsm "$PYTHON" -c 'from pathlib import Path; from elsm.monitoring.config import load_config; load_config(Path("/etc/elsm/monitoring.json"))'); then
+if ! (cd / && PYTHONPATH=/opt/elsm /opt/elsm/venv/bin/python -c 'from pathlib import Path; from elsm.monitoring.config import load_config; load_config(Path("/etc/elsm/monitoring.json"))'); then
   rollback
   echo "FAIL: invalid configuration; previous application checkout restored." >&2
   exit 1

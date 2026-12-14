@@ -1,5 +1,6 @@
 {
   "interval_seconds": 60,
+  "freshness_seconds": 180,
   "retention_days": 30,
   "cooldown_seconds": 300,
   "max_workers": 8,

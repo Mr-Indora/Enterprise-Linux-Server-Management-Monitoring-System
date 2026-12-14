@@ -39,6 +39,7 @@ class Threshold:
 @dataclass(frozen=True)
 class MonitoringConfig:
     interval_seconds: int = 60
+    freshness_seconds: int = 180
     retention_days: int = 30
     cooldown_seconds: int = 300
     max_workers: int = 8
@@ -52,7 +53,7 @@ class MonitoringConfig:
     def from_dict(cls, data: Any) -> "MonitoringConfig":
         if not isinstance(data, dict):
             raise ValueError("monitoring configuration must be a JSON object")
-        allowed = {"interval_seconds", "retention_days", "cooldown_seconds", "max_workers",
+        allowed = {"interval_seconds", "freshness_seconds", "retention_days", "cooldown_seconds", "max_workers",
                    "disk_paths", "services", "thresholds", "database", "proc_root"}
         extra = set(data) - allowed
         if extra:
@@ -65,6 +66,11 @@ class MonitoringConfig:
             if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
                 raise ValueError(f"{name} must be an integer from {minimum} to {maximum}")
             parsed[name] = value
+        freshness = data.get("freshness_seconds", max(180, parsed["interval_seconds"] * 2))
+        if (isinstance(freshness, bool) or not isinstance(freshness, int)
+                or not parsed["interval_seconds"] <= freshness <= 86400):
+            raise ValueError("freshness_seconds must be an integer at least interval_seconds and no greater than 86400")
+        parsed["freshness_seconds"] = freshness
         disks = data.get("disk_paths", ["/"])
         services = data.get("services", [])
         if (not isinstance(disks, list) or not 1 <= len(disks) <= 16

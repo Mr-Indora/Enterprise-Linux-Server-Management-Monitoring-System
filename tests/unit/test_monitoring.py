@@ -15,19 +15,33 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 from elsm.monitoring.alerts import evaluate_alerts
-from elsm.monitoring.api import create_server, prometheus_payload
+from elsm.monitoring.api import _availability, create_server, prometheus_payload
 from elsm.monitoring.collectors import SystemCollector
 from elsm.monitoring.config import MonitoringConfig, Threshold
 from elsm.monitoring.engine import MonitoringEngine
 from elsm.monitoring.store import MetricsStore
-from elsm.monitoring.cli import _api_token, main as monitoring_main
+from elsm.monitoring.cli import _agent_push, _api_token, main as monitoring_main
 
 
 class MonitoringConfigTests(unittest.TestCase):
     def test_config_defaults_and_threshold_validation(self):
-        config = MonitoringConfig.from_dict({"thresholds": {"cpu_percent": {"warning": 70, "critical": 90}}})
+        config = MonitoringConfig.from_dict({"database": ":memory:",
+                                             "thresholds": {"cpu_percent": {"warning": 70, "critical": 90}}})
         self.assertEqual(config.interval_seconds, 60)
+        self.assertEqual(config.freshness_seconds, 180)
         self.assertEqual(config.thresholds["cpu_percent"], Threshold(70, 90))
+
+    def test_freshness_defaults_follow_interval_and_explicit_window_is_bounded(self):
+        self.assertEqual(MonitoringConfig.from_dict({"interval_seconds": 300}).freshness_seconds, 600)
+        self.assertEqual(MonitoringConfig.from_dict({"interval_seconds": 60, "freshness_seconds": 120}).freshness_seconds, 120)
+        for invalid in (
+            {"interval_seconds": 60, "freshness_seconds": 59},
+            {"interval_seconds": 60, "freshness_seconds": 86401},
+            {"interval_seconds": 60, "freshness_seconds": True},
+            {"interval_seconds": 3600, "freshness_seconds": 180},
+        ):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "freshness_seconds"):
+                MonitoringConfig.from_dict(invalid)
 
     def test_config_rejects_unknown_fields_bad_services_and_bad_threshold_order(self):
         with self.assertRaises(ValueError):
@@ -224,10 +238,24 @@ class EngineAndApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.store = MetricsStore(str(Path(self.temp.name) / "api.sqlite3"))
-        self.config = MonitoringConfig.from_dict({"disk_paths": [self.temp.name]})
+        self.config = MonitoringConfig.from_dict({"disk_paths": ["/"], "database": ":memory:"})
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_configured_freshness_controls_api_and_prometheus_availability(self):
+        now = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
+        timestamp = (now - dt.timedelta(seconds=120)).isoformat()
+        sample = {"timestamp": timestamp, "host_id": "node-a", "hostname": "node-a", "platform": "Linux",
+                  "metrics": {"cpu_percent": 42}, "services": {}, "collector_errors": [], "duration_ms": 1}
+        self.store.record_sample(sample)
+        self.assertEqual(_availability(timestamp, now, 180)[0], "online")
+        self.assertEqual(_availability(timestamp, now, 60)[0], "stale")
+        self.assertIn(b'elsm_up{host="node-a"} 1', prometheus_payload(self.store, 180, now))
+        self.assertIn(b'elsm_up{host="node-a"} 0', prometheus_payload(self.store, 60, now))
+        for value in (True, 0, 86401, "60"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _availability(timestamp, now, value)
 
     def test_engine_records_sample_and_survives_collector_exception(self):
         class Collector:
@@ -386,6 +414,73 @@ class EngineAndApiTests(unittest.TestCase):
             create_server("127.0.0.1", 0, self.store, "short")
         with self.assertRaises(ValueError):
             create_server("0.0.0.0", 0, self.store, "x" * 32)
+        with self.assertRaisesRegex(ValueError, "unique agent token"):
+            create_server("127.0.0.1", 0, self.store, "x" * 32,
+                          agent_tokens={"node-a": "a" * 32, "node-b": "a" * 32})
+
+    def test_agent_ingestion_is_per_node_authenticated_bounded_and_alert_aware(self):
+        credentials = {f"agent-{number}": f"secret-token-{number}-" + ("x" * 32) for number in range(3)}
+        config = MonitoringConfig.from_dict({"database": ":memory:",
+                                             "thresholds": {"cpu_percent": {"warning": 70, "critical": 90}}})
+        server = create_server("127.0.0.1", 0, self.store, "a" * 32,
+                               agent_tokens=credentials, thresholds=config.thresholds)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        port = server.server_address[1]
+
+        def post(sample, credential):
+            body = json.dumps(sample, allow_nan=False).encode("utf-8")
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            connection.request("POST", "/api/agent/metrics", body=body,
+                               headers={"Authorization": f"Bearer {credential}",
+                                        "Content-Type": "application/json"})
+            response = connection.getresponse()
+            result = response.status, response.read()
+            connection.close()
+            return result
+
+        def sample(node, cpu, timestamp):
+            return {"timestamp": timestamp, "host_id": node, "hostname": node,
+                    "platform": "Linux", "metrics": {"cpu_percent": cpu},
+                    "services": {}, "collector_errors": [], "duration_ms": 1}
+
+        try:
+            now = dt.datetime.now(dt.timezone.utc)
+            posted = []
+            for number, (node, credential) in enumerate(credentials.items()):
+                payload = sample(node, 95 if number == 0 else 20,
+                                 (now + dt.timedelta(milliseconds=number)).isoformat())
+                status, body = post(payload, credential)
+                self.assertEqual(status, 202, body)
+                posted.append((payload, credential))
+            self.assertEqual({host["host_id"] for host in self.store.hosts()}, set(credentials))
+            self.assertEqual(self.store.history("agent-0")[0]["metrics"]["cpu_percent"], 95)
+            self.assertEqual(self.store.alerts("agent-0")[0]["severity"], "critical")
+            self.assertEqual(self.store.alerts("agent-1"), [])
+
+            self.assertEqual(post(posted[0][0], posted[1][1])[0], 400)  # credential does not match node identity
+            self.assertEqual(post(posted[0][0], "wrong-credential" + ("x" * 24))[0], 401)
+            oversized = json.dumps(sample("agent-0", 10, (now + dt.timedelta(seconds=2)).isoformat())).encode() + b" " * 131073
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            connection.request("POST", "/api/agent/metrics", body=oversized,
+                               headers={"Authorization": f"Bearer {credentials['agent-0']}",
+                                        "Content-Type": "application/json"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 413)
+            response.read()
+            connection.close()
+
+            recovered = sample("agent-0", 10, (now + dt.timedelta(seconds=3)).isoformat())
+            status, body = post(recovered, credentials["agent-0"])
+            self.assertEqual(status, 202, body)
+            self.assertEqual(self.store.alerts("agent-0"), [])
+            self.assertEqual(self.store.incidents(host_id="agent-0")[0]["status"], "resolved")
+            self.assertEqual(post(recovered, credentials["agent-0"])[0], 400)  # replay rejected
+            self.assertEqual(post(recovered, credentials["agent-0"],)[0], 400)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
 
     def test_api_bounds_workers_and_releases_timed_out_slow_client(self):
         server = create_server("127.0.0.1", 0, self.store, "t" * 32,
@@ -415,7 +510,7 @@ class MonitoringCliTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.config_path = self.root / "monitoring.json"
         self.database = self.root / "cli.sqlite3"
-        self.config_path.write_text(json.dumps({"database": str(self.database), "disk_paths": [str(self.root)]}),
+        self.config_path.write_text(json.dumps({"database": str(self.database), "disk_paths": ["/"]}),
                                     encoding="utf-8")
 
     def tearDown(self):
@@ -472,6 +567,28 @@ class MonitoringCliTests(unittest.TestCase):
             monitoring_main(["record-backup", "--database", str(self.database), "--host-id", "node-x",
                              "--state", "success", "--timestamp", "not-a-timestamp"])
         self.assertEqual(error.exception.code, 2)
+
+    def test_agent_push_uses_node_identity_bounded_https_and_verified_ack(self):
+        response = mock.MagicMock()
+        response.status = 202
+        response.read.return_value = json.dumps({"status": "accepted", "host_id": "stable-node"}).encode()
+        response.__enter__.return_value = response
+        sample = {"timestamp": dt.datetime.now(dt.timezone.utc).isoformat(), "host_id": "local-host",
+                  "hostname": "local-host", "platform": "Linux", "metrics": {}, "services": {},
+                  "collector_errors": [], "duration_ms": 1}
+        with mock.patch("elsm.monitoring.cli.SystemCollector") as collector, \
+             mock.patch("elsm.monitoring.cli.urllib.request.urlopen", return_value=response) as open_url:
+            collector.return_value.collect.return_value = sample
+            result = _agent_push("http://127.0.0.1:8765/api/agent/metrics", "stable-node",
+                                 self.config_path, "z" * 32)
+        self.assertEqual(result["status"], "accepted")
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.get_header("Authorization"), "Bearer " + "z" * 32)
+        self.assertEqual(json.loads(request.data)["host_id"], "stable-node")
+        self.assertEqual(open_url.call_args.kwargs["timeout"], 5)
+        with self.assertRaisesRegex(ValueError, "require HTTPS"):
+            _agent_push("http://monitor.example.invalid/api/agent/metrics", "stable-node",
+                        self.config_path, "z" * 32)
 
 
 if __name__ == "__main__":

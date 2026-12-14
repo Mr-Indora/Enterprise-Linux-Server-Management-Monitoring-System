@@ -11,12 +11,15 @@ import secrets
 import ssl
 import threading
 from datetime import datetime, timezone
+from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from typing import Any
 
 from .store import MetricsStore
+from .alerts import evaluate_alerts
+from .config import Threshold
 
 _HOST_ID = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 _DASHBOARD = Path(__file__).with_name("dashboard") / "index.html"
@@ -38,11 +41,14 @@ _OPENAPI = {
               "/api/incidents": {"get": {"summary": "Paginated incident history"}},
               "/api/services": {"get": {"summary": "Latest service state per host"}},
               "/api/backups": {"get": {"summary": "Paginated backup status history"}},
+              "/api/agent/metrics": {"post": {"summary": "Authenticated per-node metric ingestion"}},
               "/metrics": {"get": {"summary": "Prometheus text exposition"}}},
 }
 
 
 def _prometheus(store: MetricsStore, now: datetime | None = None, freshness_seconds: int = 180) -> bytes:
+    if isinstance(freshness_seconds, bool) or not isinstance(freshness_seconds, int) or not 1 <= freshness_seconds <= 86400:
+        raise ValueError("freshness_seconds must be an integer from 1 to 86400")
     def label(value: Any) -> str:
         return re.sub(r"[\x00-\x1f\x7f]", "_", str(value).replace("\\", "_").replace('"', "_"))
 
@@ -88,7 +94,10 @@ def _prometheus(store: MetricsStore, now: datetime | None = None, freshness_seco
     return ("\n".join(samples) + "\n").encode("utf-8")
 
 
-def _availability(timestamp: str, now: datetime | None = None) -> tuple[str, float | None]:
+def _availability(timestamp: str, now: datetime | None = None,
+                  freshness_seconds: int = _FRESHNESS_SECONDS) -> tuple[str, float | None]:
+    if isinstance(freshness_seconds, bool) or not isinstance(freshness_seconds, int) or not 1 <= freshness_seconds <= 86400:
+        raise ValueError("freshness_seconds must be an integer from 1 to 86400")
     now = now or datetime.now(timezone.utc)
     try:
         observed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
@@ -99,7 +108,7 @@ def _availability(timestamp: str, now: datetime | None = None) -> tuple[str, flo
         return "stale", None
     if not math.isfinite(age) or age < 0:
         return "stale", age
-    if age <= _FRESHNESS_SECONDS:
+    if age <= freshness_seconds:
         return "online", age
     if age <= _OFFLINE_SECONDS:
         return "stale", age
@@ -108,7 +117,11 @@ def _availability(timestamp: str, now: datetime | None = None) -> tuple[str, flo
 
 def create_server(host: str, port: int, store: MetricsStore, token: str,
                   tls_cert: str | None = None, tls_key: str | None = None,
-                  max_workers: int = 32, request_timeout: float = 5.0) -> ThreadingHTTPServer:
+                  max_workers: int = 32, request_timeout: float = 5.0,
+                  freshness_seconds: int = _FRESHNESS_SECONDS,
+                  agent_tokens: dict[str, str] | None = None,
+                  thresholds: dict[str, Threshold] | None = None,
+                  cooldown_seconds: int = 300) -> ThreadingHTTPServer:
     if not token or len(token) < 24:
         raise ValueError("API bearer token must contain at least 24 characters")
     try:
@@ -123,6 +136,22 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
         raise ValueError("max_workers must be an integer from 1 to 256")
     if isinstance(request_timeout, bool) or not isinstance(request_timeout, (int, float)) or not 0.1 <= request_timeout <= 60:
         raise ValueError("request_timeout must be between 0.1 and 60 seconds")
+    if isinstance(freshness_seconds, bool) or not isinstance(freshness_seconds, int) or not 1 <= freshness_seconds <= 86400:
+        raise ValueError("freshness_seconds must be an integer from 1 to 86400")
+    if agent_tokens is not None and not isinstance(agent_tokens, dict):
+        raise ValueError("agent_tokens must be an object mapping node IDs to credentials")
+    agent_tokens = dict(agent_tokens or {})
+    if len(agent_tokens) > 1000 or any(not isinstance(node, str) or not _HOST_ID.fullmatch(node)
+                                       or not isinstance(secret, str) or len(secret) < 32
+                                       for node, secret in agent_tokens.items()):
+        raise ValueError("agent_tokens must map at most 1000 valid node IDs to tokens of at least 32 characters")
+    if len(set(agent_tokens.values())) != len(agent_tokens):
+        raise ValueError("each enrolled node must have a unique agent token")
+    if isinstance(cooldown_seconds, bool) or not isinstance(cooldown_seconds, int) or not 0 <= cooldown_seconds <= 86400:
+        raise ValueError("cooldown_seconds must be an integer from 0 to 86400")
+    thresholds = dict(thresholds or {})
+    if any(not isinstance(name, str) or not isinstance(value, Threshold) for name, value in thresholds.items()):
+        raise ValueError("thresholds must map metric names to validated Threshold values")
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "ELSM-Monitor/1"
@@ -167,7 +196,72 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
 
         def do_POST(self) -> None:
             self.close_connection = True
-            self._error(405, "method_not_allowed", "This API is read-only")
+            parsed = urlsplit(self.path)
+            if len(self.path) > 8192:
+                self._error(414, "request_target_too_long", "Request target exceeds 8192 characters")
+                return
+            if parsed.path != "/api/agent/metrics":
+                self._error(405, "method_not_allowed", "This API accepts POST only for agent metrics")
+                return
+            header = self.headers.get("Authorization", "")
+            presented = header[7:] if header.startswith("Bearer ") else ""
+            matched_node = None
+            for node_id, expected in agent_tokens.items():
+                if len(presented) == len(expected) and hmac.compare_digest(presented, expected):
+                    matched_node = node_id
+            if matched_node is None:
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", "Bearer")
+                self.end_headers()
+                return
+            content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+            if content_type != "application/json":
+                self._error(415, "unsupported_media_type", "Content-Type must be application/json")
+                return
+            length = self.headers.get("Content-Length", "")
+            if not length.isdigit() or len(length) > 10:
+                self._error(411, "content_length_required", "A valid Content-Length is required")
+                return
+            size = int(length)
+            if size > 131072:
+                self._error(413, "payload_too_large", "Metric payload exceeds 131072 bytes")
+                return
+            try:
+                raw = self.rfile.read(size)
+                if len(raw) != size:
+                    self._error(400, "invalid_body", "Request body ended before Content-Length")
+                    return
+                def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+                    result: dict[str, Any] = {}
+                    for key, value in pairs:
+                        if key in result:
+                            raise ValueError("duplicate JSON object key")
+                        result[key] = value
+                    return result
+                sample = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                                    parse_constant=lambda value: (_ for _ in ()).throw(ValueError("non-finite JSON number")))
+                if not isinstance(sample, dict) or sample.get("host_id") != matched_node:
+                    raise ValueError("sample host_id must match the authenticated node")
+                observed_text = sample.get("timestamp")
+                observed = datetime.fromisoformat(observed_text.replace("Z", "+00:00"))
+                if observed.tzinfo is None:
+                    raise ValueError("sample timestamp must include a timezone")
+                now = datetime.now(timezone.utc)
+                observed = observed.astimezone(timezone.utc)
+                if observed > now + timedelta(seconds=60) or observed < now - timedelta(days=1):
+                    raise ValueError("sample timestamp must be within the last 24 hours and no more than 60 seconds in the future")
+                latest = store.latest(matched_node)
+                if latest and observed <= datetime.fromisoformat(latest["timestamp"].replace("Z", "+00:00")):
+                    raise ValueError("sample timestamp must be newer than the last accepted sample")
+                store.record_sample(sample)
+                evaluate_alerts(store, sample, thresholds, cooldown_seconds)
+                self._json(202, {"status": "accepted", "host_id": matched_node, "timestamp": observed_text})
+            except (UnicodeDecodeError, json.JSONDecodeError, TypeError, AttributeError, OverflowError) as exc:
+                self._error(400, "invalid_sample", str(exc)[:256] or "Metric sample is invalid")
+            except ValueError as exc:
+                self._error(400, "invalid_sample", str(exc)[:256])
+            except Exception:
+                self._error(500, "internal_error", "Metric sample could not be stored")
 
         def do_GET(self) -> None:
             try:
@@ -210,7 +304,7 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
                     self.end_headers()
                     return
                 if parsed.path == "/metrics":
-                    body = _prometheus(store)
+                    body = _prometheus(store, freshness_seconds=freshness_seconds)
                     if len(body) > _MAX_PROMETHEUS_RESPONSE_BYTES:
                         self._error(503, "inventory_too_large", "Metrics exposition exceeds the configured response limit")
                         return
@@ -238,14 +332,16 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
                     items = store.hosts(limit, offset)
                     for item in items:
                         item["latest_sample"] = item["last_seen"]
-                        item["availability"], item["age_seconds"] = _availability(item["last_seen"])
+                        item["availability"], item["age_seconds"] = _availability(
+                            item["last_seen"], freshness_seconds=freshness_seconds)
                     self._json(200, {"items": items, "limit": limit, "offset": offset})
                 elif parsed.path == "/api/metrics/current":
                     current = store.latest(host_id)
                     if current is None:
                         self._error(404, "no_sample", "No metrics sample is available")
                     else:
-                        current["availability"], current["age_seconds"] = _availability(current.get("timestamp", ""))
+                        current["availability"], current["age_seconds"] = _availability(
+                            current.get("timestamp", ""), freshness_seconds=freshness_seconds)
                         self._json(200, current)
                 elif parsed.path == "/api/metrics/history":
                     if not host_id:
@@ -330,6 +426,7 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
     return server
 
 
-def prometheus_payload(store: MetricsStore) -> bytes:
-    return _prometheus(store)
+def prometheus_payload(store: MetricsStore, freshness_seconds: int = _FRESHNESS_SECONDS,
+                       now: datetime | None = None) -> bytes:
+    return _prometheus(store, now, freshness_seconds)
 

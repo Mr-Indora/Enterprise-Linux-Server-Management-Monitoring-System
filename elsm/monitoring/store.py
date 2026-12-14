@@ -23,8 +23,11 @@ class MetricsStore:
         self._lock = threading.RLock()
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True, mode=0o750)
-            with sqlite3.connect(path, timeout=5) as connection:
+            connection = sqlite3.connect(path, timeout=5)
+            try:
                 connection.execute("PRAGMA journal_mode=WAL")
+            finally:
+                connection.close()
         self._initialize()
 
     @contextmanager

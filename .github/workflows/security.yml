@@ -58,7 +58,7 @@ jobs:
       - name: Audit declared ELSM runtime dependencies
         run: pip-audit --requirement requirements.txt --format json --output "$RUNNER_TEMP/security/pip-audit.json"
       - name: Generate CycloneDX SBOM for declared Python dependencies
-        run: cyclonedx-py requirements requirements.txt --spec-version 1.6 --output-format JSON --output-file "$RUNNER_TEMP/security/elsm-python-sbom.cdx.json"
+        run: cyclonedx-py requirements requirements.txt --sv 1.6 --of JSON -o "$RUNNER_TEMP/security/elsm-python-sbom.cdx.json"
       - name: Upload Python security evidence
         if: always()
         uses: actions/upload-artifact@v6
@@ -111,8 +111,32 @@ jobs:
           PY
           while IFS= read -r image; do
             name="$(printf '%s' "$image" | tr '/:' '__')"
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy:/reports" ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --severity HIGH,CRITICAL --exit-code 1 --format json --output "/reports/${name}.json" "$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy:/reports" ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --severity HIGH,CRITICAL --exit-code 0 --format json --output "/reports/${name}.json" "$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy:/reports" ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --format cyclonedx --output "/reports/${name}.cdx.json" "$image"
           done < "$RUNNER_TEMP/trivy/images.txt"
+          python - "$RUNNER_TEMP/trivy" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          failures = []
+          for report_path in sorted(root.glob("*.json")):
+              if report_path.name.endswith(".cdx.json"):
+                  continue
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              for target in report.get("Results") or []:
+                  for item in target.get("Vulnerabilities") or []:
+                      severity = item.get("Severity", "UNKNOWN")
+                      if severity in {"HIGH", "CRITICAL"}:
+                          message = (
+                              f"{report_path.name}: {severity} {item.get('VulnerabilityID')} "
+                              f"{target.get('Target')} {item.get('PkgName')} "
+                              f"{item.get('InstalledVersion')} -> {item.get('FixedVersion') or 'no fix available'}"
+                          )
+                          print(message)
+                          failures.append(message)
+          if failures:
+              raise SystemExit(f"{len(failures)} high/critical vulnerabilities remain; see lines above")
+          print("No HIGH or CRITICAL vulnerabilities found in Compose images.") 
+          PY
       - name: Upload Trivy findings and SBOM evidence
         if: always()
         uses: actions/upload-artifact@v6

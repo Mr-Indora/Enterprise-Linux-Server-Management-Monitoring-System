@@ -1,6 +1,7 @@
 """Durable webhook delivery tests using an isolated loopback receiver."""
 from __future__ import annotations
 import json
+import os
 import threading
 import time
 import unittest
@@ -11,7 +12,8 @@ import urllib.error
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from elsm.monitoring.store import MetricsStore
-from elsm.monitoring.webhooks import WebhookDispatcher, validate_destination, _NoRedirect
+from elsm.monitoring.webhooks import WebhookDispatcher, validate_destination, _resolve_destination
+
 
 class Receiver(ThreadingHTTPServer):
     def __init__(self):
@@ -27,6 +29,7 @@ class Receiver(ThreadingHTTPServer):
                 if outer.failures: outer.failures-=1
                 self.end_headers()
         super().__init__(("127.0.0.1",0),Handler)
+
 
 class DurableWebhookTests(unittest.TestCase):
     def setUp(self):
@@ -51,7 +54,6 @@ class DurableWebhookTests(unittest.TestCase):
         self.assertTrue(all(x["status"]=="delivered" for x in deliveries))
         elapsed=(datetime.fromisoformat(deliveries[0]["delivered_at"])-datetime.fromisoformat(deliveries[0]["created_at"])).total_seconds()
         self.assertGreaterEqual(elapsed,0)
-        print(json.dumps({"delivery_event_id":deliveries[0]["id"],"created_at":deliveries[0]["created_at"],"delivered_at":deliveries[0]["delivered_at"],"measured_notification_latency_ms":round(elapsed*1000,3)}))
         self.assertEqual(self.store.incidents(host_id="node-a")[0]["status"],"resolved")
     def test_warning_and_critical_severity_are_delivered(self):
         self.add_event("node-a","warning"); self.add_event("node-b","critical")
@@ -82,48 +84,50 @@ class DurableWebhookTests(unittest.TestCase):
         self.receiver.delay=0.25; self.add_event()
         WebhookDispatcher(self.store,self.url,timeout=0.1,max_attempts=1).dispatch_once()
         self.assertEqual(self.store.notification_deliveries()[0]["status"],"failed")
-    def test_destination_rejects_bad_port_and_dns_resolution_failures(self):
-        for url in ("", "https://example.org:bad/hook"):
-            with self.subTest(url=url),self.assertRaises(ValueError):
-                validate_destination(url,["example.org"])
+    def test_destination_rechecks_dns_and_pins_the_resolved_ip(self):
+        public=[(2,1,6,"",("93.184.216.34",443))]
+        private=[(2,1,6,"",("10.0.0.2",443))]
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",side_effect=[public,private]):
+            dispatcher=WebhookDispatcher(self.store,"https://hooks.example.org/path",allowed_hosts=["hooks.example.org"])
+            with self.assertRaisesRegex(ValueError,"address scope"):
+                dispatcher._send({"id":1,"host_id":"n","alert_key":"k","incident_id":1,"event":"firing","severity":"warning","value":1,"created_at":"now"})
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=public):
+            dispatcher=WebhookDispatcher(self.store,"https://hooks.example.org/path",allowed_hosts=["hooks.example.org"])
+        with mock.patch.dict(os.environ,{"HTTPS_PROXY":"http://127.0.0.1:9","https_proxy":"http://127.0.0.1:9"}), \
+                mock.patch.object(dispatcher,"_post_resolved",return_value=(204,b"")) as post:
+            dispatcher._send({"id":2,"host_id":"n","alert_key":"k","incident_id":1,"event":"firing","severity":"warning","value":1,"created_at":"now"})
+        self.assertEqual(str(post.call_args.args[3]),"93.184.216.34")
+    def test_tls_verification_redirect_deadline_and_lease_constraints(self):
+        self.assertTrue(self.dispatcher._tls_context.check_hostname)
+        self.assertEqual(self.dispatcher._tls_context.verify_mode,2)
+        with mock.patch.object(self.dispatcher,"_post_resolved",return_value=(302,b"")):
+            with self.assertRaisesRegex(RuntimeError,"HTTP 302"):
+                self.dispatcher._send({"id":1,"host_id":"n","alert_key":"k","incident_id":1,"event":"firing","severity":"warning","value":1,"created_at":"now"})
+        for kwargs in ({"lease_seconds":5},{"timeout":float("inf")},{"timeout":True}):
+            with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):
+                WebhookDispatcher(self.store,self.url,**kwargs)
+    def test_destination_rejects_bad_urls_dns_failures_and_non_global_answers(self):
+        for url in ("","https://example.org:bad/hook","http://example.org/hook","ftp://localhost/hook","https://user:pw@example.org/hook","https://example.org/hook?x=1","https://example.org:444/hook","http://127.0.0.1:0/hook"):
+            with self.subTest(url=url),self.assertRaises(ValueError): validate_destination(url,["example.org"])
+        self.assertEqual(validate_destination(self.url),self.url)
         with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",side_effect=OSError("DNS unavailable")),self.assertRaises(ValueError):
             validate_destination("https://hooks.example.org/path",["hooks.example.org"])
-
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=[(2,1,6,"",("10.0.0.2",443))]),self.assertRaisesRegex(ValueError,"address scope"):
+            validate_destination("https://hooks.example.org/path",["hooks.example.org"])
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=[(2,1,6,"",("93.184.216.34",443))]):
+            self.assertEqual(validate_destination("https://hooks.example.org/path",["hooks.example.org"]), "https://hooks.example.org/path")
     def test_payload_and_delivery_response_bounds_and_transport_errors(self):
         event={"id":1,"host_id":"x"*5000,"alert_key":"k","incident_id":1,"event":"firing","severity":"warning","value":1,"created_at":"now"}
         with self.assertRaises(ValueError): WebhookDispatcher._payload(event)
         event["host_id"]="n"
-        response=mock.MagicMock()
-        response.status=202
-        response.__enter__.return_value=response
-        response.read.return_value=b"x"*4097
-        with mock.patch.object(self.dispatcher._opener,"open",return_value=response),self.assertRaisesRegex(RuntimeError,"response exceeds"):
+        with mock.patch.object(self.dispatcher,"_post_resolved",return_value=(202,b"x"*4097)),self.assertRaisesRegex(RuntimeError,"response exceeds"):
             self.dispatcher._send(event)
-        with mock.patch.object(self.dispatcher._opener,"open",side_effect=urllib.error.HTTPError(self.url,503,"busy",{},None)),self.assertRaisesRegex(RuntimeError,"HTTP 503"):
+        with mock.patch.object(self.dispatcher,"_post_resolved",side_effect=OSError("offline")),self.assertRaisesRegex(OSError,"offline"):
             self.dispatcher._send(event)
-        with mock.patch.object(self.dispatcher._opener,"open",side_effect=urllib.error.URLError("offline")),self.assertRaisesRegex(RuntimeError,"delivery failed"):
-            self.dispatcher._send(event)
-
     def test_worker_waits_and_stops_after_work(self):
-        stop=mock.Mock()
-        stop.is_set.side_effect=[False,False,True]
-        stop.wait.return_value=False
+        stop=mock.Mock(); stop.is_set.side_effect=[False,False,True]; stop.wait.return_value=False
         with mock.patch.object(self.dispatcher,"dispatch_once",side_effect=[False,True]) as dispatch:
             self.dispatcher.run(stop)
-        self.assertEqual(dispatch.call_count,2)
-        self.assertEqual(stop.wait.call_count,1)
-
-    def test_destination_allowlist_and_redirect_policy(self):
-        for url in ("", "https://example.org:bad/hook", "http://example.org/hook","ftp://localhost/hook","https://user:pw@example.org/hook","https://example.org/hook?x=1","https://example.org:444/hook","http://127.0.0.1:0/hook"):
-            with self.subTest(url=url),self.assertRaises(ValueError): validate_destination(url,["example.org"])
-        self.assertEqual(validate_destination(self.url),self.url)
-        self.assertIsNone(_NoRedirect().redirect_request(None,None,302,"",{},"https://example.org/"))
-        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=[(2,1,6,"",("93.184.216.34",443))]):
-            self.assertEqual(validate_destination("https://hooks.example.org/path",["hooks.example.org"]),"https://hooks.example.org/path")
-        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=[(2,1,6,"",("10.0.0.2",443))]),self.assertRaises(ValueError):
-            validate_destination("https://hooks.example.org/path",["hooks.example.org"])
-        with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,timeout=31)
-        with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,max_attempts=0)
-        with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,lease_seconds=0)
+        self.assertEqual(dispatch.call_count,2); self.assertEqual(stop.wait.call_count,1)
 
 if __name__=="__main__": unittest.main()

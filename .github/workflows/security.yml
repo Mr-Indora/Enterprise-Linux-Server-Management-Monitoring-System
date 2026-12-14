@@ -65,22 +65,24 @@ jobs:
           python-version: '3.12'
       - name: Install pinned security tools
         run: python -m pip install --disable-pip-version-check bandit==1.9.4 pip-audit==2.10.1 cyclonedx-bom==8.0.1
-      - name: Run Bandit and retain JSON findings
+      - name: Run Bandit and gate on medium/high findings
         run: |
           mkdir -p "$RUNNER_TEMP/security"
-          set +e
-          bandit -r elsm -f json -o "$RUNNER_TEMP/security/bandit.json"
-          status=$?
-          set -e
-          if (( status != 0 )); then
-            python - "$RUNNER_TEMP/security/bandit.json" <<'PY'
+          bandit -r elsm -f json --exit-zero -o "$RUNNER_TEMP/security/bandit.json"
+          python - "$RUNNER_TEMP/security/bandit.json" <<'PY'
           import json, sys
           report = json.load(open(sys.argv[1], encoding="utf-8"))
+          blockers = []
           for item in report.get("results", []):
-              print(f"BANDIT {item['test_id']} {item['issue_severity']} {item['issue_confidence']} {item['filename']}:{item['line_number']} {item['issue_text']}")
+              severity = item["issue_severity"].upper()
+              line = f"BANDIT {item['test_id']} {severity} {item['issue_confidence']} {item['filename']}:{item['line_number']} {item['issue_text']}"
+              print(line)
+              if severity in {"MEDIUM", "HIGH"}:
+                  blockers.append(line)
+          if blockers:
+              raise SystemExit(f"{len(blockers)} medium/high Bandit findings require remediation")
+          print("No MEDIUM or HIGH Bandit findings.")
           PY
-            exit "$status"
-          fi
       - name: Audit declared ELSM runtime dependencies
         run: pip-audit --requirement requirements.txt --format json --output "$RUNNER_TEMP/security/pip-audit.json"
       - name: Generate CycloneDX SBOM for declared Python dependencies

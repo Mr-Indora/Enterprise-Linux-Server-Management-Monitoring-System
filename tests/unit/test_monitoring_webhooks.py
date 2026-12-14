@@ -4,6 +4,9 @@ import json
 import threading
 import time
 import unittest
+import tempfile
+from pathlib import Path
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from elsm.monitoring.store import MetricsStore
@@ -26,12 +29,13 @@ class Receiver(ThreadingHTTPServer):
 
 class DurableWebhookTests(unittest.TestCase):
     def setUp(self):
-        self.store=MetricsStore(":memory:"); self.receiver=Receiver()
+        self.temp=tempfile.TemporaryDirectory()
+        self.store=MetricsStore(str(Path(self.temp.name)/"events.sqlite3")); self.receiver=Receiver()
         self.thread=threading.Thread(target=self.receiver.serve_forever,daemon=True); self.thread.start()
         self.url="http://127.0.0.1:%d/notify"%self.receiver.server_address[1]
         self.dispatcher=WebhookDispatcher(self.store,self.url,base_backoff=0.1)
     def tearDown(self):
-        self.receiver.shutdown(); self.receiver.server_close(); self.thread.join(timeout=2)
+        self.receiver.shutdown(); self.receiver.server_close(); self.thread.join(timeout=2); self.temp.cleanup()
     def add_event(self,host="node-a",severity="warning",when=None):
         self.store.record_alert(host,"cpu:"+severity,"cpu_percent",severity,90,80,(when or datetime.now(timezone.utc)).isoformat(),300)
     def test_firing_recovery_dedup_and_persistent_history(self):
@@ -57,6 +61,10 @@ class DurableWebhookTests(unittest.TestCase):
         self.assertEqual(self.store.notification_deliveries()[0]["status"],"failed")
     def test_pending_delivery_lease_is_reclaimed_after_worker_restart(self):
         self.add_event(); now=datetime.now(timezone.utc)
+        pending=self.store.notification_deliveries()[0]
+        self.assertEqual(self.store.notification_delivery(pending["id"])["status"],"pending")
+        self.store.purge_before("9999-12-31T00:00:00+00:00")
+        self.assertEqual(self.store.notification_delivery(pending["id"])["status"],"pending")
         self.store.claim_notification_event(now.isoformat(),(now+timedelta(seconds=1)).isoformat())
         self.assertIsNone(self.store.claim_notification_event((now+timedelta(milliseconds=300)).isoformat(),(now+timedelta(seconds=2)).isoformat()))
         self.assertIsNotNone(self.store.claim_notification_event((now+timedelta(seconds=2)).isoformat(),(now+timedelta(seconds=4)).isoformat()))
@@ -65,9 +73,16 @@ class DurableWebhookTests(unittest.TestCase):
         WebhookDispatcher(self.store,self.url,timeout=0.1,max_attempts=1).dispatch_once()
         self.assertEqual(self.store.notification_deliveries()[0]["status"],"failed")
     def test_destination_allowlist_and_redirect_policy(self):
-        for url in ("http://example.org/hook","ftp://localhost/hook","https://user:pw@example.org/hook","https://example.org/hook?x=1"):
+        for url in ("http://example.org/hook","ftp://localhost/hook","https://user:pw@example.org/hook","https://example.org/hook?x=1","https://example.org:444/hook","http://127.0.0.1:0/hook"):
             with self.subTest(url=url),self.assertRaises(ValueError): validate_destination(url,["example.org"])
         self.assertEqual(validate_destination(self.url),self.url)
         self.assertIsNone(_NoRedirect().redirect_request(None,None,302,"",{},"https://example.org/"))
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=[(2,1,6,"",("93.184.216.34",443))]):
+            self.assertEqual(validate_destination("https://hooks.example.org/path",["hooks.example.org"]),"https://hooks.example.org/path")
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=[(2,1,6,"",("10.0.0.2",443))]),self.assertRaises(ValueError):
+            validate_destination("https://hooks.example.org/path",["hooks.example.org"])
+        with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,timeout=31)
+        with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,max_attempts=0)
+        with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,bearer_token="bad\ntoken")
 
 if __name__=="__main__": unittest.main()

@@ -4,6 +4,7 @@ import http.client
 import ipaddress
 import json
 import math
+import queue
 import socket
 import ssl
 import threading
@@ -13,12 +14,38 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from .store import MetricsStore
 
+_DNS_SLOTS = threading.BoundedSemaphore(4)
+
 
 def _utc(value: datetime | None = None) -> str:
     return (value or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(timespec="milliseconds")
 
 
-def _resolve_destination(url: str, allowed_hosts: set[str] | list[str] | tuple[str, ...] = ()):
+def _bounded_getaddrinfo(host: str, port: int, timeout: float | None) -> list[tuple[Any, ...]]:
+    if timeout is None:
+        return socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if timeout <= 0 or not _DNS_SLOTS.acquire(timeout=timeout):
+        raise TimeoutError("webhook DNS resolution exceeded its delivery deadline")
+    result: queue.Queue[tuple[bool, Any]] = queue.Queue(maxsize=1)
+    def lookup() -> None:
+        try:
+            result.put((True, socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)))
+        except Exception as exc:
+            result.put((False, exc))
+        finally:
+            _DNS_SLOTS.release()
+    threading.Thread(target=lookup, name="elsm-webhook-dns", daemon=True).start()
+    try:
+        succeeded, value = result.get(timeout=timeout)
+    except queue.Empty as exc:
+        raise TimeoutError("webhook DNS resolution exceeded its delivery deadline") from exc
+    if not succeeded:
+        raise value
+    return value
+
+
+def _resolve_destination(url: str, allowed_hosts: set[str] | list[str] | tuple[str, ...] = (),
+                         deadline: float | None = None):
     if not isinstance(url, str) or not url or len(url) > 2048:
         raise ValueError("webhook URL must contain 1 to 2048 characters")
     try:
@@ -44,8 +71,11 @@ def _resolve_destination(url: str, allowed_hosts: set[str] | list[str] | tuple[s
         if not local and (parsed.scheme != "https" or port != 443 or host not in allow):
             raise ValueError("remote webhook requires HTTPS on port 443 and an exact allowlisted host")
         try:
-            addresses = list(dict.fromkeys(ipaddress.ip_address(item[4][0]) for item in
-                                           socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)))
+            remaining = None if deadline is None else deadline - time.monotonic()
+            records = _bounded_getaddrinfo(host, port, remaining)
+            addresses = list(dict.fromkeys(ipaddress.ip_address(item[4][0]) for item in records))
+        except TimeoutError:
+            raise
         except (OSError, ValueError, IndexError) as exc:
             raise ValueError("webhook host did not resolve safely") from exc
     port = explicit_port if explicit_port is not None else (443 if parsed.scheme == "https" else 80)
@@ -148,7 +178,7 @@ class WebhookDispatcher:
 
     def _send(self, event: dict[str, Any]) -> None:
         deadline = time.monotonic() + self.timeout
-        parsed, host, port, addresses = _resolve_destination(self.url, self.allowed_hosts)
+        parsed, host, port, addresses = _resolve_destination(self.url, self.allowed_hosts, deadline)
         if time.monotonic() >= deadline:
             raise TimeoutError("webhook delivery deadline exceeded during DNS resolution")
         headers = {"Content-Type": "application/json", "Accept": "application/json",

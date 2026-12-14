@@ -180,6 +180,21 @@ class DurableWebhookTests(unittest.TestCase):
                 self.dispatcher._post_resolved(parsed,"hooks.example.org",443,address,b"{}",{},1)
             fake.close.assert_called_once_with()
 
+    def test_dns_resolution_obeys_absolute_deadline_and_bounds_resolver_workers(self):
+        public=[(2,1,6,"",("93.184.216.34",443))]
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",side_effect=lambda *args,**kwargs:(time.sleep(0.25),public)[1]):
+            start=time.monotonic()
+            with self.assertRaisesRegex(TimeoutError,"DNS resolution"):
+                _resolve_destination("https://hooks.example.org/path",["hooks.example.org"],start+0.05)
+            self.assertLess(time.monotonic()-start,0.2)
+        original=webhooks._DNS_SLOTS
+        limited=webhooks.threading.BoundedSemaphore(1)
+        limited.acquire()
+        with mock.patch.object(webhooks,"_DNS_SLOTS",limited):
+            with self.assertRaisesRegex(TimeoutError,"DNS resolution"):
+                _resolve_destination("https://hooks.example.org/path",["hooks.example.org"],time.monotonic()+0.01)
+        limited.release()
+
     def test_dns_resolution_over_deadline_and_worker_internal_error(self):
         parsed=urllib.parse.urlsplit(self.url)
         address=webhooks.ipaddress.ip_address("127.0.0.1")

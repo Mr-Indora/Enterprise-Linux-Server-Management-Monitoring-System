@@ -426,6 +426,10 @@ class EngineAndApiTests(unittest.TestCase):
             fresh_sample = dict(sample, timestamp=dt.datetime.now(dt.timezone.utc).isoformat())
             self.store.record_sample(fresh_sample)
             self.assertEqual(request("/api/hosts")[0], 200)
+            self.assertEqual(self.store.incidents(host_id="node-a")[0]["status"], "open")
+            self.assertEqual(self.store.notification_deliveries()[0]["event"], "firing")
+            from elsm.monitoring.api import reconcile_node_availability
+            reconcile_node_availability(self.store)
             self.assertEqual(self.store.incidents(host_id="node-a")[0]["status"], "resolved")
             self.assertEqual(self.store.notification_deliveries()[0]["event"], "recovery")
             self.assertEqual(request("/healthz", auth=False)[0], 200)

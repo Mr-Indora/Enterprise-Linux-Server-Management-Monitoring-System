@@ -1,33 +1,52 @@
-# ELSM Final Engineering Report
+# ELSM Final Engineering and Release Assessment
 
-Generated: 2026-12-14T05:43:26+00:00
+Evidence captured: 2026-12-14T14:59:07Z  
+Code revision exercised: `f16db8951e3a153564118f40a6ec4d3c5a563577`  
+Current decision: **BLOCKED — do not release as production-ready.**
 
-## Release status
+## Verified
 
-**BLOCKED BY REQUIRED VERIFICATION.** The monitoring subsystem and portable Linux CI are functional, but the coverage gate is below its retained target, and RHEL host/reboot acceptance, independent multi-machine verification, notification delivery, security scanning/SBOM, off-host retention, and soak/load acceptance remain unverified. This is not a production-readiness claim.
+- Existing six-job portable CI: four Python compatibility jobs and monitoring coverage passed; portable regression job was running when this report was prepared. Final commit CI must be checked before release.
+- Monitoring coverage: **96.1596% line (1,277/1,328)** and **92.6339% branch (415/448)** against unchanged gates of 95% and 85%; 67 monitoring tests passed.
+- Linux Jupyter/nbconvert executed the final validation notebook on the exact evidence commit. It passed 20 CLI tests, 9 backup tests and a synthetic 250-row backup/restore benchmark with SQLite integrity_check=ok. This is an ephemeral hosted Linux result, not Colab or production evidence.
+- CodeQL Python analysis uploaded successfully; Gitleaks full-history scan passed; Bandit found no MEDIUM/HIGH findings (one LOW constrained subprocess finding remains); pip-audit found no known vulnerabilities among declared runtime requirements.
+- Trivy source and observability configuration scans reported no HIGH/CRITICAL findings. CycloneDX Python dependency SBOM and image SBOM artifacts were generated.
+- Existing authenticated agent smoke test uses three client processes on one Linux runner. This does not represent three machines.
+- Existing backup validation covers one-off SQLite backup/restore, not scheduled operations.
 
-## Scope and implemented work
+## Security findings and release block
 
-ELSM is a small Python modular monolith and Linux administration lab. The monitoring subsystem includes per-node authenticated telemetry ingestion, bounded payload/schema validation, SQLite history, freshness-aware API/Prometheus inventory, alert state, a read-only dashboard, systemd deployment examples, and online SQLite backup with verified restore to a new destination. Credentials are operator provisioned. Remote API binds require HTTPS.
+Trivy reported **11 HIGH package findings across six distinct CVEs** in the current Compose images:
 
-The CI workflow covers Python 3.9–3.12, Linux smoke tests, agent-process integration, and synthetic benchmarks. Three independently launched agent client processes in CI share one hosted Linux runner; this is process-isolation evidence, not multiple machines.
+- Grafana 13.4.0: CVE-2026-140044 (BusyBox packages), CVE-2026-107494 and CVE-2026-124709 (OpenSSL packages), CVE-2026-21728 and CVE-2026-28377 (bundled Tempo datasource binary).
+- Alertmanager v0.35.1: CVE-2026-78661 in both `alertmanager` and `amtool` via `golang.org/x/net`.
 
-## Measured verification
+The current official upstream release pages still list Grafana 13.4.0 and Alertmanager 0.35.1 as latest observed releases, so no newer official release was available to apply at the time checked. These findings remain open; the scan is intentionally not waived. See [Grafana releases](https://github.com/grafana/grafana/releases) and [Alertmanager releases](https://github.com/prometheus/alertmanager/releases).
 
-At commit 1630e0153b25c99ee624c98f1d88227c5f8e9bd6, GitHub Actions run 57 passed the compatibility jobs, portable CLI/API/backup tests, live Linux smoke, agent-process integration, monitoring benchmark, backup/restore benchmark, and Bash syntax checks. The coverage job failed its explicit gate: 84.5633% line coverage (1123/1328 statements) and 72.9911% branch coverage (327/448 branches), below required 95% and 85%. Coverage JSON/XML/HTML and benchmark artifacts were retained.
+## Remaining release work
 
-Local Windows checks: CLI 20 passed; backup/restore 9 passed; agent ingestion 2 passed; API/config 5 passed. The full monitoring test module had 5 environment-specific errors on Windows (Linux os.statvfs and POSIX path assumptions), so Windows is not presented as the supported integration runtime.
+- Persistent webhook notification outbox and local receiver tests for firing, recovery, deduplication, retry, timeout and restart recovery are not implemented or verified.
+- Continuous agent offline/reconnect/repeated telemetry and per-node incident verification are not demonstrated.
+- Backup scheduling, retention, failure alerts and secure optional off-host copies are not demonstrated.
+- Focused Ansible roles, syntax/lint and idempotency validation have not run.
+- No bounded soak produced the requested CPU, memory, database growth, collection success, API error and recovery measurements.
+- RHEL 9 install/reboot acceptance is blocked because no authorized disposable VM is available. Owner: create an isolated disposable RHEL 9 VM, take a snapshot, run `tests/manual/rhel9-monitoring-acceptance.sh`, capture package/install, service, reboot persistence, authentication, fresh telemetry and cleanup outputs, then destroy the VM.
+- CodeQL job completed but its alert count and alert contents were not separately reviewed. Owner should review the repository Security/Code scanning page before release.
 
-The bounded synthetic SQLite run recorded 250 rows, matching restored count and SQLite integrity_check=ok. Windows 11, Python 3.12.16: backup 91.203 ms, restore 28.431 ms. This is one short local synthetic sample, not a production capacity, RPO, or RTO measurement.
+## Coverage detail
 
-## Security and reliability limits
+See [coverage.json](coverage.json) for module totals, exact uncovered lines/branches and the raw JSON/XML/HTML [coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49314839379/artifacts/16763804894). Highest remaining uncovered paths are `cli.py` (28 statements, 13 arcs), `backup.py` (18 statements, 12 arcs), API defensive request branches, engine shutdown waits and three store arcs. The exact strict gate currently passes; no exclusions or threshold reductions were made.
 
-Implemented controls include unique operator-provisioned node tokens, HTTPS for remote API binds, payload bounds, strict schema checks, replay/future timestamp checks, sensitive telemetry redaction, API worker/request bounds, and non-overwriting verified restore. No vulnerability scanner or SBOM tool ran in this environment; no findings are asserted. Fault injection is confined to local tests. Sentinel does not trigger host recovery actions.
+## Assessment score
 
-## Required owner acceptance
+The repository's existing conservative assessment of **83.7/100 (8.37/10)** is retained, not recalibrated: no formal calibrated scoring rubric exists. It is a project readiness score, not certification, and does not override the blocked release decision.
 
-Run the staged acceptance workflow on a disposable RHEL 9 VM, including install, service lifecycle, reboot persistence, authentication, fresh sample, and cleanup. Perform true separate-host testing; deploy and verify outbound notifications and alert recovery delivery; add scheduled/off-host backup retention; run security scanner and SBOM; raise coverage with meaningful tests; complete a long soak/load run. Keep each unexecuted check marked BLOCKED or NOT RUN.
+## Evidence links
 
-## Historical scores
+- Push security workflow: [run 20](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49314839812)
+- PR security workflow: [run 21](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49314860245)
+- Push portable CI: [run 87](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49314839379)
+- PR portable CI: [run 88](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49314860165)
+- Linux Jupyter notebook evidence artifact: [run 21 artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49314860245/artifacts/16765263036)
 
-Repository-recorded assessments: original 68.5/100; Phase 1 72/100; Phase 2 80.5/100; Phase 3 83.7/100. These are project assessment scores, not external certification. No final score increase is claimed while mandatory release gates remain open.
+These links refer to evidence for code revision `f16db8951e3a153564118f40a6ec4d3c5a563577`. Final docs commit checks are still required. The pull request remains open and unmerged.

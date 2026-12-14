@@ -1,13 +1,310 @@
 {
-  "source": "GitHub Actions run 57 coverage artifact",
-  "line_coverage_percent": 84.5633,
-  "covered_lines": 1123,
+  "source": "GitHub Actions portable-quality run 87 (push) and run 88 (PR); raw coverage.py JSON/XML/HTML artifact",
+  "evidence_commit": "f16db8951e3a153564118f40a6ec4d3c5a563577",
+  "run_url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49314839379",
+  "raw_artifact_url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49314839379/artifacts/16763804894",
+  "line_coverage_percent": 96.1596,
+  "covered_lines": 1277,
   "statements": 1328,
-  "branch_coverage_percent": 72.9911,
-  "covered_branches": 327,
+  "branch_coverage_percent": 92.6339,
+  "covered_branches": 415,
   "branches": 448,
   "gate_line_percent": 95,
   "gate_branch_percent": 85,
-  "raw_html_xml_json_artifact": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49221007100",
-  "note": "This summary is not the raw coverage.py report; download the linked run artifact for raw reports."
+  "coverage_tests_passed": 67,
+  "per_module": [
+    {
+      "module": "__init__.py",
+      "covered_statements": 4,
+      "statements": 4,
+      "line_percent": 100,
+      "covered_branches": 0,
+      "branches": 0,
+      "branch_percent": null,
+      "uncovered_lines": [],
+      "uncovered_branches": []
+    },
+    {
+      "module": "alerts.py",
+      "covered_statements": 43,
+      "statements": 43,
+      "line_percent": 100,
+      "covered_branches": 28,
+      "branches": 28,
+      "branch_percent": 100,
+      "uncovered_lines": [],
+      "uncovered_branches": []
+    },
+    {
+      "module": "api.py",
+      "covered_statements": 355,
+      "statements": 359,
+      "line_percent": 98.8858,
+      "covered_branches": 136,
+      "branches": 138,
+      "branch_percent": 98.5507,
+      "uncovered_lines": [
+        233,
+        234,
+        369,
+        379
+      ],
+      "uncovered_branches": [
+        [
+          232,
+          233
+        ],
+        [
+          378,
+          379
+        ]
+      ]
+    },
+    {
+      "module": "backup.py",
+      "covered_statements": 175,
+      "statements": 193,
+      "line_percent": 90.6736,
+      "covered_branches": 52,
+      "branches": 64,
+      "branch_percent": 81.25,
+      "uncovered_lines": [
+        46,
+        47,
+        61,
+        62,
+        72,
+        73,
+        94,
+        120,
+        128,
+        142,
+        145,
+        174,
+        176,
+        187,
+        191,
+        214,
+        225,
+        227
+      ],
+      "uncovered_branches": [
+        [
+          93,
+          94
+        ],
+        [
+          119,
+          120
+        ],
+        [
+          127,
+          128
+        ],
+        [
+          141,
+          142
+        ],
+        [
+          144,
+          145
+        ],
+        [
+          173,
+          174
+        ],
+        [
+          175,
+          176
+        ],
+        [
+          186,
+          187
+        ],
+        [
+          190,
+          191
+        ],
+        [
+          213,
+          214
+        ],
+        [
+          224,
+          225
+        ],
+        [
+          226,
+          227
+        ]
+      ]
+    },
+    {
+      "module": "cli.py",
+      "covered_statements": 158,
+      "statements": 186,
+      "line_percent": 84.9462,
+      "covered_branches": 43,
+      "branches": 56,
+      "branch_percent": 76.7857,
+      "uncovered_lines": [
+        50,
+        51,
+        53,
+        61,
+        67,
+        74,
+        75,
+        76,
+        77,
+        80,
+        97,
+        109,
+        112,
+        114,
+        155,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        176,
+        189,
+        209
+      ],
+      "uncovered_branches": [
+        [
+          52,
+          53
+        ],
+        [
+          57,
+          61
+        ],
+        [
+          65,
+          67
+        ],
+        [
+          73,
+          74
+        ],
+        [
+          78,
+          80
+        ],
+        [
+          96,
+          97
+        ],
+        [
+          108,
+          109
+        ],
+        [
+          154,
+          155
+        ],
+        [
+          163,
+          164
+        ],
+        [
+          163,
+          165
+        ],
+        [
+          175,
+          176
+        ],
+        [
+          188,
+          189
+        ],
+        [
+          208,
+          209
+        ]
+      ]
+    },
+    {
+      "module": "collectors.py",
+      "covered_statements": 134,
+      "statements": 134,
+      "line_percent": 100,
+      "covered_branches": 18,
+      "branches": 18,
+      "branch_percent": 100,
+      "uncovered_lines": [],
+      "uncovered_branches": []
+    },
+    {
+      "module": "config.py",
+      "covered_statements": 85,
+      "statements": 85,
+      "line_percent": 100,
+      "covered_branches": 32,
+      "branches": 32,
+      "branch_percent": 100,
+      "uncovered_lines": [],
+      "uncovered_branches": []
+    },
+    {
+      "module": "engine.py",
+      "covered_statements": 49,
+      "statements": 50,
+      "line_percent": 98,
+      "covered_branches": 5,
+      "branches": 8,
+      "branch_percent": 62.5,
+      "uncovered_lines": [
+        53
+      ],
+      "uncovered_branches": [
+        [
+          45,
+          -42
+        ],
+        [
+          52,
+          53
+        ],
+        [
+          64,
+          45
+        ]
+      ]
+    },
+    {
+      "module": "store.py",
+      "covered_statements": 274,
+      "statements": 274,
+      "line_percent": 100,
+      "covered_branches": 101,
+      "branches": 104,
+      "branch_percent": 97.1154,
+      "uncovered_lines": [],
+      "uncovered_branches": [
+        [
+          83,
+          90
+        ],
+        [
+          105,
+          107
+        ],
+        [
+          317,
+          320
+        ]
+      ]
+    }
+  ],
+  "note": "Raw JSON, XML and HTML are retained in the linked workflow artifact. This report is a compact summary, not generated by editing coverage data.",
+  "generated_at_utc": "2026-12-14T14:59:07Z"
 }

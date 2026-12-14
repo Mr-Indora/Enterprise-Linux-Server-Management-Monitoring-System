@@ -1,20 +1,31 @@
 {
-  "assessment": "conservative scope readiness; not external certification",
+  "assessment": "conservative project scope readiness; not external certification",
   "score_out_of_100": 83.7,
   "score_out_of_10": 8.37,
   "prior_phase3_score": 83.7,
-  "decision": "BLOCKED BY REQUIRED VERIFICATION",
-  "reason": "Coverage is below the explicit gate and target-environment/security/notification/soak checks remain open. No increase claimed from a synthetic local benchmark.",
+  "score_note": "Retained the repository's existing assessment because no calibrated scoring rubric is defined; this is not a newly measured release score.",
+  "decision": "BLOCKED",
+  "reason": "Coverage gates pass. Security workflow still reports 11 HIGH package findings in the current Grafana and Alertmanager images. Persistent webhook delivery, continuous offline/reconnect agent verification, scheduled retention/off-host backup, Ansible role validation, bounded soak, and RHEL 9 acceptance are not complete.",
   "coverage": {
-    "line_percent": 84.5633,
-    "covered_lines": 1123,
+    "line_percent": 96.1596,
+    "covered_lines": 1277,
     "statements": 1328,
-    "branch_percent": 72.9911,
-    "covered_branches": 327,
+    "branch_percent": 92.6339,
+    "covered_branches": 415,
     "branches": 448,
     "required_line_percent": 95,
     "required_branch_percent": 85
   },
-  "latest_commit": "1630e0153b25c99ee624c98f1d88227c5f8e9bd6",
-  "generated_at_utc": "2026-12-14T05:43:26+00:00"
+  "security": {
+    "codeql": "analysis completed and uploaded; alert count not extracted",
+    "gitleaks": "full-history scan passed",
+    "bandit": "no MEDIUM/HIGH findings; one LOW B603 constrained systemctl invocation",
+    "pip_audit": "passed; no direct runtime packages are declared",
+    "python_sbom": "generated",
+    "container_sboms": "generated for Compose images",
+    "source_and_config_trivy": "no HIGH/CRITICAL findings",
+    "container_trivy": "11 HIGH package findings across Grafana 13.4.0 and Alertmanager v0.35.1"
+  },
+  "evidence_commit": "f16db8951e3a153564118f40a6ec4d3c5a563577",
+  "generated_at_utc": "2026-12-14T14:59:07Z"
 }

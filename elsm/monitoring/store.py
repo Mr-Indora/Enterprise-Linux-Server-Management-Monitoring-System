@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MAX_HOSTS = 1000
 MAX_SAMPLE_BYTES = 131_072
 _HOST_ID = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
@@ -164,6 +164,19 @@ class MetricsStore:
                     );
                     CREATE INDEX idx_collector_runs_host_ts ON collector_runs(host_id, ts DESC);
                     PRAGMA user_version=1;
+                    COMMIT;
+                """)
+            if version in (0, 1):
+                db.executescript("""
+                    BEGIN IMMEDIATE;
+                    CREATE TABLE IF NOT EXISTS webhook_deliveries (
+                        event_id INTEGER PRIMARY KEY REFERENCES notification_events(id) ON DELETE CASCADE,
+                        status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0,
+                        next_attempt_at TEXT, lease_until TEXT, last_error TEXT, delivered_at TEXT
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_due
+                        ON webhook_deliveries(status,next_attempt_at,lease_until);
+                    PRAGMA user_version=2;
                     COMMIT;
                 """)
 
@@ -360,8 +373,9 @@ class MetricsStore:
                 if elapsed >= cooldown_seconds:
                     db.execute("UPDATE alerts SET last_notified=? WHERE host_id=? AND alert_key=?",
                                (timestamp, host_id, alert_key))
-                    db.execute("INSERT INTO notification_events(host_id,alert_key,incident_id,event,severity,value,created_at) VALUES(?,?,?,?,?,?,?)",
-                               (host_id, alert_key, row["incident_id"], "firing", severity, value, timestamp))
+                    event = db.execute("INSERT INTO notification_events(host_id,alert_key,incident_id,event,severity,value,created_at) VALUES(?,?,?,?,?,?,?)",
+                                       (host_id, alert_key, row["incident_id"], "firing", severity, value, timestamp))
+                    db.execute("INSERT INTO webhook_deliveries(event_id) VALUES(?)", (event.lastrowid,))
                 return
             cur = db.execute("INSERT INTO incidents(host_id,alert_key,title,severity,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
                              (host_id, alert_key, f"{metric} {severity} threshold exceeded", severity, "open", timestamp, timestamp))
@@ -371,8 +385,9 @@ class MetricsStore:
                 severity=excluded.severity,state='firing',value=excluded.value,threshold=excluded.threshold,
                 first_seen=excluded.first_seen,last_seen=excluded.last_seen,last_notified=excluded.last_notified,incident_id=excluded.incident_id""",
                 (host_id, alert_key, metric, severity, "firing", value, threshold, timestamp, timestamp, timestamp, incident_id))
-            db.execute("INSERT INTO notification_events(host_id,alert_key,incident_id,event,severity,value,created_at) VALUES(?,?,?,?,?,?,?)",
-                       (host_id, alert_key, incident_id, "firing", severity, value, timestamp))
+            event = db.execute("INSERT INTO notification_events(host_id,alert_key,incident_id,event,severity,value,created_at) VALUES(?,?,?,?,?,?,?)",
+                               (host_id, alert_key, incident_id, "firing", severity, value, timestamp))
+            db.execute("INSERT INTO webhook_deliveries(event_id) VALUES(?)", (event.lastrowid,))
 
     def resolve_alert(self, host_id: str, alert_key: str, timestamp: str) -> None:
         with self.transaction() as db:
@@ -384,16 +399,71 @@ class MetricsStore:
                        (timestamp, host_id, alert_key))
             db.execute("UPDATE incidents SET status='resolved',updated_at=?,resolved_at=? WHERE id=?",
                        (timestamp, timestamp, row["incident_id"]))
-            db.execute("INSERT INTO notification_events(host_id,alert_key,incident_id,event,severity,value,created_at) VALUES(?,?,?,?,?,?,?)",
-                       (host_id, alert_key, row["incident_id"], "recovery", row["severity"], row["value"], timestamp))
+            event = db.execute("INSERT INTO notification_events(host_id,alert_key,incident_id,event,severity,value,created_at) VALUES(?,?,?,?,?,?,?)",
+                               (host_id, alert_key, row["incident_id"], "recovery", row["severity"], row["value"], timestamp))
+            db.execute("INSERT INTO webhook_deliveries(event_id) VALUES(?)", (event.lastrowid,))
+
+
+    def claim_notification_event(self, now: str, lease_until: str) -> dict[str, Any] | None:
+        with self.transaction() as db:
+            row = db.execute("""SELECT e.*,d.attempts FROM notification_events e
+                JOIN webhook_deliveries d ON d.event_id=e.id
+                WHERE (d.status IN ('pending','retry') AND
+                       (d.next_attempt_at IS NULL OR d.next_attempt_at<=?))
+                   OR (d.status='inflight' AND d.lease_until<=?
+                ORDER BY e.id LIMIT 1""", (now, now)).fetchone()
+            if row is None:
+                return None
+            db.execute("""UPDATE webhook_deliveries SET status='inflight',attempts=attempts+1,
+                lease_until=?,next_attempt_at=NULL WHERE event_id=?""", (lease_until, row["id"]))
+            result = dict(row)
+            result["attempts"] += 1
+            return result
+
+    def mark_notification_delivered(self, event_id: int, timestamp: str) -> None:
+        with self.transaction() as db:
+            db.execute("""UPDATE webhook_deliveries SET status='delivered',delivered_at=?,
+                lease_until=NULL,last_error=NULL WHERE event_id=? AND status='inflight'""",
+                (timestamp, event_id))
+
+    def mark_notification_failure(self, event_id: int, error: str, retry_at: str | None,
+                                  max_attempts: int) -> None:
+        error = _redact_error_message(error)
+        with self.transaction() as db:
+            if retry_at is not None:
+                db.execute("""UPDATE webhook_deliveries SET status='retry',next_attempt_at=?,
+                    lease_until=NULL,last_error=? WHERE event_id=? AND status='inflight' AND attempts < ?""",
+                    (retry_at, error, event_id, max_attempts))
+            db.execute("""UPDATE webhook_deliveries SET status='failed',next_attempt_at=NULL,
+                lease_until=NULL,last_error=? WHERE event_id=? AND status='inflight' AND attempts >= ?""",
+                (error, event_id, max_attempts))
+
+    def notification_delivery(self, event_id: int) -> dict[str, Any] | None:
+        with self.transaction(write=False) as db:
+            row = db.execute("""SELECT e.id,e.host_id,e.alert_key,e.incident_id,e.event,e.severity,
+                e.value,e.created_at,d.status,d.attempts,d.next_attempt_at,d.lease_until,
+                d.last_error,d.delivered_at FROM notification_events e
+                JOIN webhook_deliveries d ON d.event_id=e.id WHERE e.id=?""", (event_id,)).fetchone()
+            return dict(row) if row else None
+
+    def notification_deliveries(self, limit: int = 100) -> list[dict[str, Any]]:
+        with self.transaction(write=False) as db:
+            rows = db.execute("""SELECT e.id,e.host_id,e.alert_key,e.incident_id,e.event,e.severity,
+                e.value,e.created_at,d.status,d.attempts,d.last_error,d.delivered_at
+                FROM notification_events e JOIN webhook_deliveries d ON d.event_id=e.id
+                ORDER BY e.id DESC LIMIT ?""", (limit,)).fetchall()
+            return [dict(row) for row in rows]
 
     def purge_before(self, timestamp: str) -> dict[str, int]:
         removed = {}
         with self.transaction() as db:
             for table, field in (("metric_samples", "ts"), ("service_samples", "ts"),
-                                 ("backup_samples", "ts"), ("collector_runs", "ts"),
-                                 ("notification_events", "created_at")):
+                                 ("backup_samples", "ts"), ("collector_runs", "ts")):
                 removed[table] = db.execute(f"DELETE FROM {table} WHERE {field} < ?", (timestamp,)).rowcount  # nosec B608: table and field come from the fixed tuple directly above.
+            removed["notification_events"] = db.execute("""DELETE FROM notification_events
+                WHERE created_at < ? AND id NOT IN
+                (SELECT event_id FROM webhook_deliveries WHERE status IN ('pending','retry','inflight'))""",
+                (timestamp,)).rowcount
             removed["alerts"] = db.execute("DELETE FROM alerts WHERE state='resolved' AND last_seen < ?", (timestamp,)).rowcount
             removed["incidents"] = db.execute("DELETE FROM incidents WHERE status='resolved' AND resolved_at < ?", (timestamp,)).rowcount
         return removed

@@ -22,6 +22,7 @@ from .config import load_config
 from .collectors import SystemCollector
 from .engine import MonitoringEngine
 from .store import MetricsStore
+from .webhooks import WebhookDispatcher
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = ROOT / "config" / "monitoring.json"
@@ -117,6 +118,27 @@ def _agent_push(endpoint: str, node_id: str, config_path: Path, token: str) -> d
     return {"status": "accepted", "host_id": node_id, "timestamp": str(result.get("timestamp", ""))}
 
 
+
+def _start_webhook_worker(store: MetricsStore, stop: threading.Event) -> threading.Thread | None:
+    destination = os.environ.get("ELSM_WEBHOOK_URL", "").strip()
+    if not destination:
+        return None
+    allowed_hosts = [part.strip() for part in os.environ.get("ELSM_WEBHOOK_ALLOWED_HOSTS", "").split(",") if part.strip()]
+    token = os.environ.get("ELSM_WEBHOOK_TOKEN", "")
+    credential_dir = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not token and credential_dir:
+        try:
+            token = (Path(credential_dir) / "webhook-token").read_text(encoding="utf-8").strip()
+        except FileNotFoundError:
+            token = ""
+        except OSError as exc:
+            raise ValueError("webhook token credential is unavailable") from exc
+    dispatcher = WebhookDispatcher(store, destination, allowed_hosts=allowed_hosts, bearer_token=token)
+    worker = threading.Thread(target=dispatcher.run, args=(stop,), name="elsm-webhook", daemon=True)
+    worker.start()
+    return worker
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="elsm-monitor")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -160,14 +182,18 @@ def main(argv: list[str] | None = None) -> int:
                                    freshness_seconds=config.freshness_seconds, agent_tokens=_agent_tokens(),
                                    thresholds=config.thresholds, cooldown_seconds=config.cooldown_seconds)
             stop = threading.Event()
+            webhook_worker = _start_webhook_worker(store, stop)
             for sig in (signal.SIGINT, signal.SIGTERM):
                 signal.signal(sig, lambda *_: stop.set())
             thread = threading.Thread(target=server.serve_forever, name="elsm-api", daemon=True)
             thread.start()
             stop.wait()
+            stop.set()
             server.shutdown()
             server.server_close()
             thread.join(timeout=5)
+            if webhook_worker is not None:
+                webhook_worker.join(timeout=5)
             return 0
         if args.command == "record-backup":
             timestamp = args.timestamp or dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds")
@@ -197,9 +223,13 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(engine.collect_once(), indent=2, ensure_ascii=False, allow_nan=False))
             return 0
         stop = threading.Event()
+        webhook_worker = _start_webhook_worker(store, stop)
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda *_: stop.set())
         engine.run_forever(stop)
+        stop.set()
+        if webhook_worker is not None:
+            webhook_worker.join(timeout=5)
         return 0
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
         parser.exit(2, f"elsm-monitor: {exc}\n")

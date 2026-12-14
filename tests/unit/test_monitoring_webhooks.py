@@ -1,0 +1,73 @@
+"""Durable webhook delivery tests using an isolated loopback receiver."""
+from __future__ import annotations
+import json
+import threading
+import time
+import unittest
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from elsm.monitoring.store import MetricsStore
+from elsm.monitoring.webhooks import WebhookDispatcher, validate_destination, _NoRedirect
+
+class Receiver(ThreadingHTTPServer):
+    def __init__(self):
+        self.events=[]; self.failures=0; self.delay=0
+        outer=self
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self,*args): return
+            def do_POST(self):
+                if outer.delay: time.sleep(outer.delay)
+                data=json.loads(self.rfile.read(int(self.headers.get("Content-Length","0"))))
+                outer.events.append((data,self.headers.get("Idempotency-Key")))
+                self.send_response(503 if outer.failures else 202)
+                if outer.failures: outer.failures-=1
+                self.end_headers()
+        super().__init__(("127.0.0.1",0),Handler)
+
+class DurableWebhookTests(unittest.TestCase):
+    def setUp(self):
+        self.store=MetricsStore(":memory:"); self.receiver=Receiver()
+        self.thread=threading.Thread(target=self.receiver.serve_forever,daemon=True); self.thread.start()
+        self.url="http://127.0.0.1:%d/notify"%self.receiver.server_address[1]
+        self.dispatcher=WebhookDispatcher(self.store,self.url,base_backoff=0.1)
+    def tearDown(self):
+        self.receiver.shutdown(); self.receiver.server_close(); self.thread.join(timeout=2)
+    def add_event(self,host="node-a",severity="warning",when=None):
+        self.store.record_alert(host,"cpu:"+severity,"cpu_percent",severity,90,80,(when or datetime.now(timezone.utc)).isoformat(),300)
+    def test_firing_recovery_dedup_and_persistent_history(self):
+        self.add_event(); self.assertTrue(self.dispatcher.dispatch_once()); self.assertFalse(self.dispatcher.dispatch_once())
+        self.store.resolve_alert("node-a","cpu:warning",datetime.now(timezone.utc).isoformat())
+        self.assertTrue(self.dispatcher.dispatch_once())
+        self.assertEqual([x[0]["event"] for x in self.receiver.events],["firing","recovery"])
+        self.assertEqual(len({x[1] for x in self.receiver.events}),2)
+        self.assertTrue(all(x["status"]=="delivered" for x in self.store.notification_deliveries()))
+        self.assertEqual(self.store.incidents(host_id="node-a")[0]["status"],"resolved")
+    def test_warning_and_critical_severity_are_delivered(self):
+        self.add_event("node-a","warning"); self.add_event("node-b","critical")
+        self.dispatcher.dispatch_once(); self.dispatcher.dispatch_once()
+        self.assertEqual({x[0]["severity"] for x in self.receiver.events},{"warning","critical"})
+    def test_retry_then_success_and_terminal_failure(self):
+        self.receiver.failures=1; self.add_event(); now=datetime.now(timezone.utc)
+        self.dispatcher.dispatch_once(now); self.assertEqual(self.store.notification_deliveries()[0]["status"],"retry")
+        self.assertFalse(self.dispatcher.dispatch_once(now+timedelta(milliseconds=10)))
+        self.dispatcher.dispatch_once(now+timedelta(seconds=1))
+        self.assertEqual(self.store.notification_deliveries()[0]["status"],"delivered")
+        self.receiver.failures=5; self.add_event("node-b","critical",datetime.now(timezone.utc)+timedelta(seconds=5))
+        WebhookDispatcher(self.store,self.url,max_attempts=1).dispatch_once()
+        self.assertEqual(self.store.notification_deliveries()[0]["status"],"failed")
+    def test_pending_delivery_lease_is_reclaimed_after_worker_restart(self):
+        self.add_event(); now=datetime.now(timezone.utc)
+        self.store.claim_notification_event(now.isoformat(),(now+timedelta(seconds=1)).isoformat())
+        self.assertIsNone(self.store.claim_notification_event((now+timedelta(milliseconds=300)).isoformat(),(now+timedelta(seconds=2)).isoformat()))
+        self.assertIsNotNone(self.store.claim_notification_event((now+timedelta(seconds=2)).isoformat(),(now+timedelta(seconds=4)).isoformat()))
+    def test_timeout_is_recorded_as_terminal_failure(self):
+        self.receiver.delay=0.25; self.add_event()
+        WebhookDispatcher(self.store,self.url,timeout=0.1,max_attempts=1).dispatch_once()
+        self.assertEqual(self.store.notification_deliveries()[0]["status"],"failed")
+    def test_destination_allowlist_and_redirect_policy(self):
+        for url in ("http://example.org/hook","ftp://localhost/hook","https://user:pw@example.org/hook","https://example.org/hook?x=1"):
+            with self.subTest(url=url),self.assertRaises(ValueError): validate_destination(url,["example.org"])
+        self.assertEqual(validate_destination(self.url),self.url)
+        self.assertIsNone(_NoRedirect().redirect_request(None,None,302,"",{},"https://example.org/"))
+
+if __name__=="__main__": unittest.main()

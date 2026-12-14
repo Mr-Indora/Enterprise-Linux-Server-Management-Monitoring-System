@@ -9,10 +9,12 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 import urllib.error
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import elsm.monitoring.webhooks as webhooks
 from elsm.monitoring.store import MetricsStore
-from elsm.monitoring.webhooks import WebhookDispatcher, validate_destination, _resolve_destination
+from elsm.monitoring.webhooks import WebhookDispatcher, validate_destination, _resolve_destination, _PinnedHTTPConnection, _PinnedHTTPSConnection
 
 
 class Receiver(ThreadingHTTPServer):
@@ -93,7 +95,8 @@ class DurableWebhookTests(unittest.TestCase):
                 dispatcher._send({"id":1,"host_id":"n","alert_key":"k","incident_id":1,"event":"firing","severity":"warning","value":1,"created_at":"now"})
         with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=public):
             dispatcher=WebhookDispatcher(self.store,"https://hooks.example.org/path",allowed_hosts=["hooks.example.org"])
-        with mock.patch.dict(os.environ,{"HTTPS_PROXY":"http://127.0.0.1:9","https_proxy":"http://127.0.0.1:9"}), \
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",return_value=public), \
+                mock.patch.dict(os.environ,{"HTTPS_PROXY":"http://127.0.0.1:9","https_proxy":"http://127.0.0.1:9"}), \
                 mock.patch.object(dispatcher,"_post_resolved",return_value=(204,b"")) as post:
             dispatcher._send({"id":2,"host_id":"n","alert_key":"k","incident_id":1,"event":"firing","severity":"warning","value":1,"created_at":"now"})
         self.assertEqual(str(post.call_args.args[3]),"93.184.216.34")
@@ -124,6 +127,83 @@ class DurableWebhookTests(unittest.TestCase):
             self.dispatcher._send(event)
         with mock.patch.object(self.dispatcher,"_post_resolved",side_effect=OSError("offline")),self.assertRaisesRegex(OSError,"offline"):
             self.dispatcher._send(event)
+    def test_pinned_connection_ip_tls_hostname_and_handshake_failure(self):
+        address=webhooks.ipaddress.ip_address("93.184.216.34")
+        raw=mock.Mock()
+        with mock.patch("elsm.monitoring.webhooks.socket.create_connection",return_value=raw) as connect:
+            http=_PinnedHTTPConnection("hooks.example.org",443,address,2)
+            http.connect()
+            connect.assert_called_with(("93.184.216.34",443),2)
+            http.close()
+        raw=mock.Mock()
+        context=mock.Mock()
+        context.wrap_socket.return_value=mock.Mock()
+        with mock.patch("elsm.monitoring.webhooks.socket.create_connection",return_value=raw), \
+                mock.patch("elsm.monitoring.webhooks.ssl.create_default_context",return_value=context):
+            https=_PinnedHTTPSConnection("hooks.example.org",443,address,2,context)
+            https.connect()
+            context.wrap_socket.assert_called_once_with(raw,server_hostname="hooks.example.org")
+            https.close()
+        raw=mock.Mock()
+        context=mock.Mock()
+        context.wrap_socket.side_effect=webhooks.ssl.SSLError("certificate rejected")
+        with mock.patch("elsm.monitoring.webhooks.socket.create_connection",return_value=raw):
+            broken=_PinnedHTTPSConnection("hooks.example.org",443,address,2,context)
+            with self.assertRaises(webhooks.ssl.SSLError):
+                broken.connect()
+            raw.close.assert_called_once_with()
+
+    def test_pinned_post_deadlines_cover_connect_request_and_response(self):
+        parsed=urllib.parse.urlsplit("https://hooks.example.org/notify")
+        address=webhooks.ipaddress.ip_address("93.184.216.34")
+        with self.assertRaisesRegex(TimeoutError,"deadline"):
+            self.dispatcher._post_resolved(parsed,"hooks.example.org",443,address,b"{}",{},0)
+        fake=mock.Mock()
+        fake.sock=mock.Mock()
+        fake.getresponse.return_value.status=204
+        fake.getresponse.return_value.read.return_value=b""
+        with mock.patch("elsm.monitoring.webhooks._PinnedHTTPSConnection",return_value=fake) as constructor, \
+                mock.patch("elsm.monitoring.webhooks.time.monotonic",side_effect=[0,0,0]):
+            status,body=self.dispatcher._post_resolved(parsed,"hooks.example.org",443,address,b"{}",{},1)
+        self.assertEqual((status,body),(204,b""))
+        constructor.assert_called_once_with("hooks.example.org",443,address,1,self.dispatcher._tls_context)
+        fake.sock.settimeout.assert_called_once()
+        fake.close.assert_called_once_with()
+        for ticks in ([0,2],[0,0,2]):
+            fake=mock.Mock()
+            fake.sock=mock.Mock()
+            fake.getresponse.return_value.status=204
+            fake.getresponse.return_value.read.return_value=b""
+            with mock.patch("elsm.monitoring.webhooks._PinnedHTTPSConnection",return_value=fake), \
+                    mock.patch("elsm.monitoring.webhooks.time.monotonic",side_effect=ticks), \
+                    self.assertRaisesRegex(TimeoutError,"deadline"):
+                self.dispatcher._post_resolved(parsed,"hooks.example.org",443,address,b"{}",{},1)
+            fake.close.assert_called_once_with()
+
+    def test_dns_resolution_over_deadline_and_worker_internal_error(self):
+        parsed=urllib.parse.urlsplit(self.url)
+        address=webhooks.ipaddress.ip_address("127.0.0.1")
+        short=WebhookDispatcher(self.store,self.url,timeout=0.1)
+        with mock.patch("elsm.monitoring.webhooks._resolve_destination",return_value=(parsed,"127.0.0.1",80,[address])), \
+                mock.patch("elsm.monitoring.webhooks.time.monotonic",side_effect=[0,1]), \
+                self.assertRaisesRegex(TimeoutError,"DNS resolution"):
+            short._send({"id":9,"host_id":"n","alert_key":"k","incident_id":1,"event":"firing","severity":"warning","value":1,"created_at":"now"})
+        stop=mock.Mock()
+        stop.is_set.side_effect=[False,False,True]
+        stop.wait.return_value=False
+        with mock.patch.object(self.dispatcher,"dispatch_once",side_effect=[RuntimeError("worker recovery"),False]):
+            self.dispatcher.run(stop)
+        self.assertEqual(stop.wait.call_count,2)
+
+    def test_invalid_bearer_and_unallowlisted_remote_hosts(self):
+        for kwargs in ({"bearer_token":"bad\\nsecret"},{"allowed_hosts":["other.example.org"]}):
+            with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):
+                WebhookDispatcher(self.store,"https://hooks.example.org/notify",**kwargs)
+        with self.assertRaisesRegex(ValueError,"invalid"):
+            validate_destination("https://bad host/path",["bad host"])
+        with self.assertRaisesRegex(ValueError,"loopback"):
+            validate_destination("http://93.184.216.34/path")
+
     def test_worker_waits_and_stops_after_work(self):
         stop=mock.Mock(); stop.is_set.side_effect=[False,False,True]; stop.wait.return_value=False
         with mock.patch.object(self.dispatcher,"dispatch_once",side_effect=[False,True]) as dispatch:

@@ -1,0 +1,12 @@
+---
+elsm_install_dir: /opt/elsm
+elsm_config_dir: /etc/elsm
+elsm_state_dir: /var/lib/elsm
+elsm_python_interpreter: /usr/bin/python3
+elsm_api_token: ""
+elsm_agent_tokens: {}
+elsm_webhook_url: ""
+elsm_webhook_allowed_hosts: ""
+elsm_webhook_token: ""
+elsm_backup_retention: "14"
+elsm_backup_rsync_target: ""

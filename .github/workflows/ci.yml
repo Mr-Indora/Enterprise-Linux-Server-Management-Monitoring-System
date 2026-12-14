@@ -215,6 +215,11 @@ jobs:
           trap - EXIT
       - name: Validate Bash syntax and optional integrations
         run: bash tests/static/check-shell.sh
+      - name: Validate reusable Ansible deployment role
+        run: |
+          python -m pip install --disable-pip-version-check ansible-core ansible-lint
+          ansible-playbook --syntax-check -i ansible/inventory.example.ini ansible/site.yml
+          ansible-lint --offline ansible/site.yml
       - name: Run portable Bash unit tests
         run: |
           bash tests/unit/test-config-validation.sh

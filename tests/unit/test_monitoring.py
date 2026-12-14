@@ -182,6 +182,23 @@ class StoreAndAlertTests(unittest.TestCase):
             self.store.record_sample(sample)
         self.assertEqual(self.store.host_count(), 0)
 
+    def test_sample_validation_rejects_unknown_data_and_redacts_error_secrets(self):
+        sample = self.sample("2026-01-01T00:00:00+00:00")
+        sample["unexpected"] = "not part of the telemetry schema"
+        with self.assertRaisesRegex(ValueError, "unsupported fields"):
+            self.store.record_sample(sample)
+        sample = self.sample("2026-01-01T00:00:00+00:00")
+        sample["metrics"]["cpu_percent"] = True
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            self.store.record_sample(sample)
+        sample = self.sample("2026-01-01T00:00:00+00:00", errors=[
+            {"collector": "agent", "message": "password=top-secret Authorization: Bearer abcdef1234567890"}])
+        self.store.record_sample(sample)
+        stored = self.store.latest("node-a")["collector_errors"][0]["message"]
+        self.assertNotIn("top-secret", stored)
+        self.assertNotIn("abcdef1234567890", stored)
+        self.assertIn("[REDACTED]", stored)
+
     def test_interrupted_transaction_rolls_back_and_corrupt_database_is_not_replaced(self):
         with self.assertRaisesRegex(RuntimeError, "interrupt"):
             with self.store.transaction() as db:

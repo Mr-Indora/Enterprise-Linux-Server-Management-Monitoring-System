@@ -122,8 +122,8 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
                   agent_tokens: dict[str, str] | None = None,
                   thresholds: dict[str, Threshold] | None = None,
                   cooldown_seconds: int = 300) -> ThreadingHTTPServer:
-    if not token or len(token) < 24:
-        raise ValueError("API bearer token must contain at least 24 characters")
+    if not isinstance(token, str) or len(token) < 24 or not token.isascii() or any(ord(c) < 33 or ord(c) > 126 for c in token):
+        raise ValueError("API bearer token must contain at least 24 printable ASCII characters")
     try:
         is_loopback = ipaddress.ip_address(host).is_loopback
     except ValueError:
@@ -142,7 +142,8 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
         raise ValueError("agent_tokens must be an object mapping node IDs to credentials")
     agent_tokens = dict(agent_tokens or {})
     if len(agent_tokens) > 1000 or any(not isinstance(node, str) or not _HOST_ID.fullmatch(node)
-                                       or not isinstance(secret, str) or len(secret) < 32
+                                       or not isinstance(secret, str) or len(secret) < 32 or not secret.isascii()
+                                       or any(ord(c) < 33 or ord(c) > 126 for c in secret)
                                        for node, secret in agent_tokens.items()):
         raise ValueError("agent_tokens must map at most 1000 valid node IDs to tokens of at least 32 characters")
     if len(set(agent_tokens.values())) != len(agent_tokens):
@@ -192,7 +193,7 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
         def _authorized(self) -> bool:
             header = self.headers.get("Authorization", "")
             expected = "Bearer " + token
-            return len(header) == len(expected) and hmac.compare_digest(header, expected)
+            return header.isascii() and len(header) == len(expected) and hmac.compare_digest(header, expected)
 
         def do_POST(self) -> None:
             self.close_connection = True
@@ -207,7 +208,7 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
             presented = header[7:] if header.startswith("Bearer ") else ""
             matched_node = None
             for node_id, expected in agent_tokens.items():
-                if len(presented) == len(expected) and hmac.compare_digest(presented, expected):
+                if presented.isascii() and len(presented) == len(expected) and hmac.compare_digest(presented, expected):
                     matched_node = node_id
             if matched_node is None:
                 self.send_response(401)

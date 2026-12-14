@@ -51,7 +51,14 @@ def _agent_tokens() -> dict[str, str]:
     if len(content.encode("utf-8")) > 65536:
         raise ValueError("agent token credential exceeds 65536 bytes")
     try:
-        value = json.loads(content)
+        def unique_keys(pairs):
+            result = {}
+            for key, item in pairs:
+                if key in result:
+                    raise ValueError("duplicate agent node ID")
+                result[key] = item
+            return result
+        value = json.loads(content, object_pairs_hook=unique_keys)
     except json.JSONDecodeError as exc:
         raise ValueError("agent token credential must be valid JSON") from exc
     if not isinstance(value, dict):
@@ -96,7 +103,10 @@ def _agent_push(endpoint: str, node_id: str, config_path: Path, token: str) -> d
         with urllib.request.urlopen(request, timeout=5, context=ssl.create_default_context()) as response:
             if response.status != 202:
                 raise RuntimeError(f"agent ingestion returned HTTP {response.status}")
-            result = json.loads(response.read(4097).decode("utf-8"))
+            response_body = response.read(4097)
+            if len(response_body) > 4096:
+                raise RuntimeError("agent ingestion acknowledgement exceeded 4096 bytes")
+            result = json.loads(response_body.decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"agent ingestion rejected the sample (HTTP {exc.code})") from None
     except urllib.error.URLError as exc:

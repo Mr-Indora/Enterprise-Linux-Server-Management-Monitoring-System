@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import math
+import re
 import re
 import sqlite3
 import threading
@@ -15,6 +17,51 @@ SCHEMA_VERSION = 1
 MAX_HOSTS = 1000
 MAX_SAMPLE_BYTES = 131_072
 _HOST_ID = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
+_METRIC_FIELDS = {"cpu_percent", "memory_percent", "memory_used_bytes", "memory_total_bytes",
+                  "disks", "inodes", "load_1m", "load_5m", "load_15m", "uptime_seconds",
+                  "network_rx_bytes_per_second", "network_tx_bytes_per_second", "process_count",
+                  "top_processes_by_rss"}
+_SENSITIVE_TEXT = re.compile(
+    r"(?i)\b(token|secret|password|credential|authorization|api[_-]?key)\b"
+    r"(\s*[:=]\s*)(?:Bearer\s+)?[^,\s;]+"
+)
+_BEARER_TEXT = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}")
+
+
+def _validate_metric_value(value: Any, depth: int = 0) -> None:
+    if depth > 6:
+        raise ValueError("metric nesting exceeds the supported depth")
+    if value is None:
+        return
+    if isinstance(value, bool):
+        raise ValueError("metric values cannot be boolean")
+    if isinstance(value, (int, float)):
+        if not math.isfinite(value):
+            raise ValueError("metric values must be finite")
+        return
+    if isinstance(value, str):
+        if len(value) > 512 or "\x00" in value:
+            raise ValueError("metric text values exceed the supported size")
+        return
+    if isinstance(value, dict):
+        if len(value) > 64 or any(not isinstance(key, str) or len(key) > 512 for key in value):
+            raise ValueError("metric objects have invalid or excessive keys")
+        for child in value.values():
+            _validate_metric_value(child, depth + 1)
+        return
+    if isinstance(value, list):
+        if len(value) > 128:
+            raise ValueError("metric lists exceed the supported size")
+        for child in value:
+            _validate_metric_value(child, depth + 1)
+        return
+    raise ValueError("metric values must be JSON scalars, objects, or lists")
+
+
+def _redact_error_message(value: str) -> str:
+    value = _SENSITIVE_TEXT.sub(r"\1\2[REDACTED]", value)
+    value = _BEARER_TEXT.sub("Bearer [REDACTED]", value)
+    return re.sub(r"[\x00-\x1f\x7f]", " ", value)[:256]
 
 
 class MetricsStore:
@@ -133,10 +180,18 @@ class MetricsStore:
         payload = self._json(sample)
         if len(payload.encode("utf-8")) > MAX_SAMPLE_BYTES:
             raise ValueError(f"sample exceeds the {MAX_SAMPLE_BYTES}-byte storage limit")
+        allowed_sample_fields = {"host_id", "timestamp", "hostname", "platform", "metrics", "services",
+                                 "collector_errors", "duration_ms"}
+        if set(sample) - allowed_sample_fields:
+            raise ValueError("sample contains unsupported fields")
         metrics, services = sample.get("metrics", {}), sample.get("services", {})
         errors = sample.get("collector_errors", [])
         if not isinstance(metrics, dict) or not isinstance(services, dict) or not isinstance(errors, list):
             raise ValueError("sample metrics and services must be objects")
+        if set(metrics) - _METRIC_FIELDS:
+            raise ValueError("sample contains unsupported metric fields")
+        for metric in metrics.values():
+            _validate_metric_value(metric)
         if len(services) > 128 or len(errors) > 64:
             raise ValueError("sample contains too many service or collector entries")
         if (any(not isinstance(name, str) or len(name) > 128 for name in services)
@@ -149,6 +204,18 @@ class MetricsStore:
             raise ValueError("sample filesystem metrics are invalid")
         if any(not isinstance(error, dict) for error in errors):
             raise ValueError("sample collector errors must be objects")
+        sanitized_errors = []
+        for error in errors:
+            if set(error) - {"collector", "message"}:
+                raise ValueError("sample collector error contains unsupported fields")
+            collector = error.get("collector", "unknown")
+            message = error.get("message", "")
+            if not isinstance(collector, str) or len(collector) > 128 or not isinstance(message, str):
+                raise ValueError("sample collector error is invalid")
+            sanitized_errors.append({"collector": re.sub(r"[\x00-\x1f\x7f]", " ", collector),
+                                     "message": _redact_error_message(message)})
+        safe_sample = dict(sample, collector_errors=sanitized_errors)
+        safe_payload = self._json(safe_sample)
         with self.transaction() as db:
             exists = db.execute("SELECT 1 FROM hosts WHERE host_id=?", (host_id,)).fetchone()
             if not exists and db.execute("SELECT count(*) FROM hosts").fetchone()[0] >= MAX_HOSTS:
@@ -157,7 +224,7 @@ class MetricsStore:
                 VALUES(?,?,?,?,?) ON CONFLICT(host_id) DO UPDATE SET
                 hostname=excluded.hostname,platform=excluded.platform,last_seen=excluded.last_seen""",
                 (host_id, sample["hostname"], sample["platform"], ts, ts))
-            db.execute("INSERT INTO metric_samples(host_id,ts,payload) VALUES(?,?,?)", (host_id, ts, payload))
+            db.execute("INSERT INTO metric_samples(host_id,ts,payload) VALUES(?,?,?)", (host_id, ts, safe_payload))
             db.executemany("INSERT INTO service_samples(host_id,ts,service,state) VALUES(?,?,?,?)",
                            [(host_id, ts, service, state) for service, state in sample.get("services", {}).items()])
             db.execute("INSERT INTO collector_runs(host_id,ts,status,duration_ms,error_count) VALUES(?,?,?,?,?)",

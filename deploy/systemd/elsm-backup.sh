@@ -8,7 +8,7 @@ HOST_ID="${ELSM_BACKUP_HOST_ID:-$("$PYTHON" -c 'import platform; print(platform.
 RSYNC_TARGET="${ELSM_BACKUP_RSYNC_TARGET:-}"
 case "$BACKUP_DIR" in /var/lib/elsm/*) ;; *) echo "FAIL: backup directory must be under /var/lib/elsm" >&2; exit 2;; esac
 [[ ! -L "$BACKUP_DIR" ]] || { echo "FAIL: backup directory must not be a symlink" >&2; exit 2; }
-[[ "$RETENTION" =~ ^[1-9][0-9]*$ ]] && (( RETENTION <= 365 )) || { echo "FAIL: retention must be 1..365 archives" >&2; exit 2; }
+if ! [[ "$RETENTION" =~ ^[1-9][0-9]*$ ]] || (( RETENTION > 365 )); then echo "FAIL: retention must be 1..365 archives" >&2; exit 2; fi
 [[ -x "$PYTHON" ]] || { echo "FAIL: configured ELSM Python is not executable" >&2; exit 2; }
 if [[ -n "$RSYNC_TARGET" && ! "$RSYNC_TARGET" =~ ^[A-Za-z0-9_.-]+@[A-Za-z0-9.-]+:/[A-Za-z0-9_./-]+$ ]]; then
   echo "FAIL: off-host target must be user@host:/absolute/path" >&2; exit 2

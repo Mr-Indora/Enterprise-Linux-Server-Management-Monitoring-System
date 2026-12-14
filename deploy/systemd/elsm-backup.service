@@ -5,6 +5,7 @@ RequiresMountsFor=/var/lib/elsm
 
 [Service]
 Type=oneshot
+TimeoutStartSec=30min
 User=elsm
 Group=elsm
 Environment=PYTHONPATH=/opt/elsm

@@ -79,6 +79,7 @@ if command -v restorecon >/dev/null 2>&1; then restorecon -RF /opt/elsm /etc/els
 
 rollback() {
   systemctl stop elsm-backup.timer elsm-backup.service elsm-api.service elsm-monitor.service 2>/dev/null || true
+  systemctl disable elsm-backup.timer 2>/dev/null || true
   rm -rf -- /opt/elsm
   if [[ -n "$backup" ]]; then mv "$backup" /opt/elsm; else systemctl disable elsm-api.service elsm-monitor.service 2>/dev/null || true; fi
   systemctl daemon-reload

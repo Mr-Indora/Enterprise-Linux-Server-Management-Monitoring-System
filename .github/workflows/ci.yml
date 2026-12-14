@@ -89,7 +89,7 @@ jobs:
   portable-checks:
     needs: monitoring-coverage
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v6
@@ -141,7 +141,7 @@ jobs:
       - name: Verify three independent authenticated agent processes
         run: python tests/integration/multinode_agent_smoke.py
       - name: Run bounded three-agent monitoring soak on Linux
-        run: python -m benchmarks.monitoring_soak --duration-seconds 30 --output "$RUNNER_TEMP/elsm-monitoring-soak.json"
+        run: python -m benchmarks.monitoring_soak --duration-seconds 1800 --output "$RUNNER_TEMP/elsm-monitoring-soak.json"
       - name: Benchmark monitoring collectors, SQLite and API workloads
         run: python -m benchmarks.monitoring_benchmark --output "$RUNNER_TEMP/elsm-phase3-benchmark" --requests 25 --rounds-per-host 5
       - name: Publish monitoring benchmark summary

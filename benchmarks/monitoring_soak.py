@@ -23,6 +23,7 @@ sys.path.insert(0,str(ROOT))
 from elsm.monitoring import api as api_module
 from elsm.monitoring.api import create_server
 from elsm.monitoring.store import MetricsStore
+from elsm.monitoring.cli import _start_availability_worker
 
 
 def percentile(values: list[float], fraction: float) -> float | None:
@@ -41,7 +42,7 @@ def rss_kib() -> int | None:
 
 
 def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
-    if not 15 <= duration_seconds <= 120: raise ValueError("duration must be between 15 and 120 seconds")
+    if not 15 <= duration_seconds <= 3600: raise ValueError("duration must be between 15 and 3600 seconds")
     temp=tempfile.TemporaryDirectory(prefix="elsm-soak-")
     root=Path(temp.name)
     database=root/"monitoring.sqlite3"
@@ -54,6 +55,8 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
     api_module._OFFLINE_SECONDS=2
     thread=threading.Thread(target=server.serve_forever,name="soak-api",daemon=True)
     thread.start()
+    reconciliation_stop=threading.Event()
+    reconciliation_worker=_start_availability_worker(store,reconciliation_stop,freshness_seconds=1,interval_seconds=0.1)
     endpoint="http://127.0.0.1:%d/api/agent/metrics"%server.server_address[1]
     environment=dict(os.environ,PYTHONPATH=str(ROOT))
     read_latencies=[]
@@ -111,11 +114,10 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
                     per_node[node]["successes"]+=int(ok)
                 cycles+=1
                 try:
-                    states={row["host_id"]:row["availability"] for row in inventory()["items"]}
-                    if disconnected_at is not None and states.get(offline_node)=="offline" and offline_at is None:
+                    incident_rows=store.incidents(host_id=offline_node)
+                    if disconnected_at is not None and incident_rows and incident_rows[0]["status"]=="open" and offline_at is None:
                         offline_at=time.monotonic()
-                        incident_rows=store.incidents(host_id=offline_node)
-                        offline_incident_opened=bool(incident_rows and incident_rows[0]["status"]=="open")
+                        offline_incident_opened=True
                         reconnect=True
                 except Exception:
                     api_errors+=1
@@ -126,9 +128,8 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
                     per_node[offline_node]["successes"]+=int(ok)
                     reconnect=False
                     try:
-                        states={row["host_id"]:row["availability"] for row in inventory()["items"]}
                         incidents=store.incidents(host_id=offline_node)
-                        if ok and states.get(offline_node)=="online" and incidents and incidents[0]["status"]=="resolved":
+                        if ok and incidents and incidents[0]["status"]=="resolved":
                             recovered_at=time.monotonic()
                     except Exception:
                         api_errors+=1
@@ -177,6 +178,8 @@ def run_soak(duration_seconds: int, output: Path) -> dict[str,Any]:
         print(json.dumps(report,sort_keys=True))
         return report
     finally:
+        reconciliation_stop.set()
+        reconciliation_worker.join(timeout=3)
         server.shutdown(); server.server_close(); thread.join(timeout=3); temp.cleanup()
 
 

@@ -331,15 +331,8 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
                                         "last_collection": health, "current": current})
                 elif parsed.path == "/api/hosts":
                     items = store.hosts(limit, offset)
-                    observed_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
                     for item in items:
                         availability, age = _availability(item["last_seen"], freshness_seconds=freshness_seconds)
-                        if availability == "offline":
-                            store.record_alert(item["host_id"], "node:offline", "node_availability",
-                                               "critical", float(age or 0.0), float(_OFFLINE_SECONDS),
-                                               observed_at, _OFFLINE_SECONDS)
-                        else:
-                            store.resolve_alert(item["host_id"], "node:offline", observed_at)
                         item["latest_sample"] = item["last_seen"]
                         item["availability"], item["age_seconds"] = availability, age
                     self._json(200, {"items": items, "limit": limit, "offset": offset})
@@ -434,6 +427,26 @@ def create_server(host: str, port: int, store: MetricsStore, token: str,
         server.socket = context.wrap_socket(server.socket, server_side=True)
     return server
 
+
+
+
+def reconcile_node_availability(store: MetricsStore, now: datetime | None = None,
+                                freshness_seconds: int = _FRESHNESS_SECONDS) -> dict[str, int]:
+    """Persist offline/recovery transitions independently of inventory API reads."""
+    observed_at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    stamp = observed_at.isoformat(timespec="milliseconds")
+    opened = resolved = 0
+    for item in store.hosts(limit=10000, offset=0):
+        availability, age = _availability(item["last_seen"], observed_at, freshness_seconds)
+        if availability == "offline":
+            store.record_alert(item["host_id"], "node:offline", "node_availability",
+                               "critical", float(age or 0.0), float(_OFFLINE_SECONDS),
+                               stamp, _OFFLINE_SECONDS)
+            opened += 1
+        else:
+            store.resolve_alert(item["host_id"], "node:offline", stamp)
+            resolved += 1
+    return {"offline": opened, "online_or_stale": resolved}
 
 def prometheus_payload(store: MetricsStore, freshness_seconds: int = _FRESHNESS_SECONDS,
                        now: datetime | None = None) -> bytes:

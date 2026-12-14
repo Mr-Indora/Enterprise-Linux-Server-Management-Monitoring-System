@@ -505,6 +505,47 @@ class CliCredentialBoundaryTests(unittest.TestCase):
                     cli._agent_push("https://example.org/api/agent/metrics", "node", config, "x" * 32)
 
 
+
+
+class AutonomousAvailabilityTests(unittest.TestCase):
+    def test_background_reconciler_notifies_offline_and_recovery_without_inventory_poll(self):
+        temp = tempfile.TemporaryDirectory()
+        try:
+            metrics = MetricsStore(str(Path(temp.name) / "availability.sqlite3"))
+            old = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=2000)).isoformat()
+            metrics.record_sample({"host_id": "agent-1", "hostname": "agent-1", "platform": "linux",
+                                  "timestamp": old, "metrics": {}, "services": {}, "collector_errors": []})
+            stop = threading.Event()
+            worker = cli._start_availability_worker(metrics, stop, freshness_seconds=2, interval_seconds=0.01)
+            deadline = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=2)
+            incidents = []
+            try:
+                while dt.datetime.now(dt.timezone.utc) < deadline:
+                    incidents = metrics.incidents(host_id="agent-1")
+                    if incidents and incidents[0]["status"] == "open":
+                        break
+                    stop.wait(0.01)
+                self.assertTrue(incidents and incidents[0]["status"] == "open")
+                self.assertEqual(metrics.notification_deliveries()[0]["event"], "firing")
+                fresh = {"host_id": "agent-1", "hostname": "agent-1", "platform": "linux",
+                         "timestamp": (dt.datetime.now(dt.timezone.utc) + dt.timedelta(milliseconds=1)).isoformat(),
+                         "metrics": {}, "services": {}, "collector_errors": []}
+                metrics.record_sample(fresh)
+                deadline = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=2)
+                while dt.datetime.now(dt.timezone.utc) < deadline:
+                    incidents = metrics.incidents(host_id="agent-1")
+                    if incidents and incidents[0]["status"] == "resolved":
+                        break
+                    stop.wait(0.01)
+                self.assertTrue(incidents and incidents[0]["status"] == "resolved")
+                self.assertEqual(metrics.notification_deliveries()[0]["event"], "recovery")
+            finally:
+                stop.set()
+                worker.join(timeout=2)
+                self.assertFalse(worker.is_alive())
+        finally:
+            temp.cleanup()
+
 class EngineRetryBoundaryTests(unittest.TestCase):
     def test_retry_wait_without_shutdown_retries_then_stops_after_success(self):
         temp = tempfile.TemporaryDirectory()

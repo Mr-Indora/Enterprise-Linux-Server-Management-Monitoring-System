@@ -378,6 +378,10 @@ class EngineAndApiTests(unittest.TestCase):
             host_inventory = json.loads(request("/api/hosts")[2])["items"]
             self.assertEqual(host_inventory[0]["latest_sample"], sample["timestamp"])
             self.assertEqual(host_inventory[0]["availability"], "offline")
+            self.assertEqual(self.store.incidents(host_id="node-a"), [])
+            self.assertEqual(self.store.notification_deliveries(), [])
+            from elsm.monitoring.api import reconcile_node_availability
+            reconcile_node_availability(self.store)
             self.assertEqual(self.store.incidents(host_id="node-a")[0]["status"], "open")
             self.assertEqual(self.store.notification_deliveries()[0]["event"], "firing")
             self.assertEqual(request("/api/metrics/history?host_id=node-a&limit=999")[0], 400)

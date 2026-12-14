@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from .api import create_server
+from .api import create_server, reconcile_node_availability
 from .backup import create_sqlite_backup, restore_sqlite_backup
 from .config import load_config
 from .collectors import SystemCollector
@@ -119,6 +119,23 @@ def _agent_push(endpoint: str, node_id: str, config_path: Path, token: str) -> d
 
 
 
+
+
+def _start_availability_worker(store: MetricsStore, stop: threading.Event, *,
+                              freshness_seconds: int = 180, interval_seconds: float = 30.0) -> threading.Thread:
+    def reconcile_loop() -> None:
+        while not stop.is_set():
+            try:
+                reconcile_node_availability(store, freshness_seconds=freshness_seconds)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception("node availability reconciliation failed")
+            if stop.wait(interval_seconds):
+                break
+    worker = threading.Thread(target=reconcile_loop, name="elsm-availability-reconciler", daemon=True)
+    worker.start()
+    return worker
+
 def _start_webhook_worker(store: MetricsStore, stop: threading.Event) -> threading.Thread | None:
     destination = os.environ.get("ELSM_WEBHOOK_URL", "").strip()
     if not destination:
@@ -183,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
                                    thresholds=config.thresholds, cooldown_seconds=config.cooldown_seconds)
             stop = threading.Event()
             webhook_worker = _start_webhook_worker(store, stop)
+            availability_worker = _start_availability_worker(
+                store, stop, freshness_seconds=config.freshness_seconds)
             for sig in (signal.SIGINT, signal.SIGTERM):
                 signal.signal(sig, lambda *_: stop.set())
             thread = threading.Thread(target=server.serve_forever, name="elsm-api", daemon=True)
@@ -194,6 +213,7 @@ def main(argv: list[str] | None = None) -> int:
             thread.join(timeout=5)
             if webhook_worker is not None:
                 webhook_worker.join(timeout=5)
+            availability_worker.join(timeout=5)
             return 0
         if args.command == "record-backup":
             timestamp = args.timestamp or dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds")

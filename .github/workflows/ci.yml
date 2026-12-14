@@ -119,7 +119,7 @@ jobs:
                       continue
                   if relative.parts[:1] == ('reports',) and (relative.name.startswith('phase3_') or False):
                       continue
-                  if relative.parts[:1] == ('output',) and relative.name == 'ELSM_Final_Complete_Project.zip':
+                  if relative.parts[:1] == ('output',) and relative.name == 'ELSM_v2_Release_Candidate.zip':
                       continue
                   archive.write(path, relative.as_posix())
           print(f'Created {output} ({output.stat().st_size} bytes)')
@@ -128,7 +128,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: ELSM_v2_Release_Candidate
-          path: ${{ runner.temp }}/ELSM_Final_Complete_Project.zip
+          path: ${{ runner.temp }}/ELSM_v2_Release_Candidate.zip
           if-no-files-found: error
       - name: Run Python CLI tests
         run: python tests/unit/test_automation_cli.py

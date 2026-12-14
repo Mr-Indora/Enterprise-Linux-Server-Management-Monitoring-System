@@ -53,6 +53,33 @@ jobs:
         run: |
           python -m compileall -q elsm tests benchmarks
           python -m py_compile bin/elsm
+      - name: Build complete source and release package
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          import zipfile
+          root = Path('.')
+          output = Path(os.environ['RUNNER_TEMP']) / 'ELSM_Final_Complete_Project.zip'
+          excluded = {'.git', '.venv', '__pycache__', '.pytest_cache', '.mypy_cache', 'dist', 'build'}
+          with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for path in root.rglob('*'):
+                  relative = path.relative_to(root)
+                  if not path.is_file() or any(part in excluded for part in relative.parts):
+                      continue
+                  if relative.parts[:1] == ('reports',) and (relative.name.startswith('phase3_') or relative.name in {'final_engineering_report.md', 'final_scorecard.json'}):
+                      continue
+                  if relative.parts[:1] == ('output',) and relative.name == 'ELSM_Final_Complete_Project.zip':
+                      continue
+                  archive.write(path, relative.as_posix())
+          print(f'Created {output} ({output.stat().st_size} bytes)')
+          PY
+      - name: Upload complete source and release package
+        uses: actions/upload-artifact@v6
+        with:
+          name: elsm-final-complete-project
+          path: ${{ runner.temp }}/ELSM_Final_Complete_Project.zip
+          if-no-files-found: error
       - name: Run Python CLI tests
         run: python tests/unit/test_automation_cli.py
       - name: Run monitoring unit and API integration tests

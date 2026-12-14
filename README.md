@@ -7,7 +7,7 @@ A reproducible, RHCSA-aligned administration lab for a private RHEL 9 environmen
 > **Virtualization:** VMware Workstation  
 > **Focus:** Linux administration, Bash automation, security, monitoring, backup, and recovery
 
-This is a **single-server learning lab**, not a production blueprint. It does not provide high availability, centralized identity, public exposure, or a complete enterprise monitoring stack.
+This is a **single-project Linux administration and monitoring lab**, not a production blueprint. It has no high availability, centralized identity, public API default, fleet-wide offline alerting, or verified RHEL 9 deployment in this release. The Python monitoring service can accept operator-enrolled per-node telemetry, but the CI agent processes all run on one hosted Linux machine.
 
 ## Project Showcase
 
@@ -73,6 +73,9 @@ These images are intended to document testing workflows. Refer to the test scrip
 - **Security verification:** Firewalld and SELinux review with security-focused runbooks.
 - **Backup and recovery:** Scheduled local backups and restore-to-temporary-path testing.
 - **Health reporting:** Read-only system and service health reports.
+- **Python monitoring service:** Linux CPU, memory, filesystem, network, process, and systemd collection with SQLite history, alert/incident state, authenticated read-only API, dashboard, and Prometheus exposition.
+- **Per-node telemetry ingestion:** Stable node IDs with unique bearer tokens, TLS required for remote binds, payload bounds, timestamp replay checks, and central history. Tokens are operator-provisioned; there is no automatic enrollment or fleet-wide offline incident lifecycle.
+- **SQLite recovery:** Online SQLite backup to checksummed ZIP and verified restore to a new path; no scheduler, retention rotation, or off-host transfer is included for this database feature.
 - **Testing and automation:** Static checks, unit tests, integration checks, and text/JSON reports.
 - **Central CLI:** `bin/elsm` provides test discovery, preflight, validation, status, planning, and reporting workflows.
 
@@ -114,8 +117,9 @@ See [Architecture](docs/architecture.md), [Network Plan](docs/network-plan.md), 
 | Network file sharing | NFS, optional |
 | Security | SELinux, firewalld, Linux permissions |
 | Backup | Scheduled archive-based backups and restore verification |
-| Testing | Shell tests, Python CLI, integration checks |
-| Optional extension | Ansible for limited identity-management tasks |
+| Monitoring | Python 3.9+, SQLite, systemd, authenticated HTTP API, Prometheus, Grafana, Alertmanager, Node Exporter |
+| Testing | Shell tests, Python unit/API/integration tests, Linux CI, bounded benchmarks |
+| Optional extension | Ansible examples; reusable enterprise deployment roles are not verified |
 | Virtualization | VMware Workstation |
 
 ## Repository Structure
@@ -171,6 +175,18 @@ ELSM/
 Never assume that example IP addresses or disk device names match the actual environment.
 
 ## Quick Start
+
+### Monitoring package quick start (Linux)
+
+The monitoring subsystem is separate from the host-administration plan and does not modify host configuration when collecting a sample:
+
+```sh
+python3 -m elsm.monitoring.cli collect --config config/monitoring.json --database /tmp/elsm-monitoring.sqlite3
+python3 -m elsm.monitoring.cli backup --database /tmp/elsm-monitoring.sqlite3 --destination /tmp/elsm-monitoring-backup.zip
+python3 -m elsm.monitoring.cli restore --archive /tmp/elsm-monitoring-backup.zip --destination /tmp/elsm-monitoring-restored.sqlite3
+```
+
+For API setup, per-node enrollment and HTTPS requirements, see [monitoring operations](docs/monitoring-v2.md). The `backup` and `restore` commands use SQLite's online backup API and refuse to overwrite existing destinations.
 
 ### 1. Review the documentation
 

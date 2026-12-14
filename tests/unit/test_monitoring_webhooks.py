@@ -37,7 +37,9 @@ class DurableWebhookTests(unittest.TestCase):
     def tearDown(self):
         self.receiver.shutdown(); self.receiver.server_close(); self.thread.join(timeout=2); self.temp.cleanup()
     def add_event(self,host="node-a",severity="warning",when=None):
-        self.store.record_alert(host,"cpu:"+severity,"cpu_percent",severity,90,80,(when or datetime.now(timezone.utc)).isoformat(),300)
+        stamp=(when or datetime.now(timezone.utc)).isoformat()
+        self.store.record_sample({"host_id":host,"hostname":host,"platform":"linux","timestamp":stamp,"metrics":{},"services":{},"collector_errors":[]})
+        self.store.record_alert(host,"cpu:"+severity,"cpu_percent",severity,90,80,stamp,300)
     def test_firing_recovery_dedup_and_persistent_history(self):
         self.add_event(); self.assertTrue(self.dispatcher.dispatch_once()); self.assertFalse(self.dispatcher.dispatch_once())
         self.store.resolve_alert("node-a","cpu:warning",datetime.now(timezone.utc).isoformat())

@@ -25,7 +25,8 @@ def validate_destination(url: str, allowed_hosts: set[str] | list[str] | tuple[s
         raise ValueError("webhook URL must not contain a query or fragment")
     host = parsed.hostname.rstrip(".").lower()
     try:
-        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        explicit_port = parsed.port
+        port = explicit_port if explicit_port is not None else (443 if parsed.scheme == "https" else 80)
     except ValueError as exc:
         raise ValueError("webhook URL port is invalid") from exc
     try:

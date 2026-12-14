@@ -7,6 +7,7 @@ import unittest
 import tempfile
 from pathlib import Path
 from unittest import mock
+import urllib.error
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from elsm.monitoring.store import MetricsStore
@@ -33,7 +34,7 @@ class DurableWebhookTests(unittest.TestCase):
         self.store=MetricsStore(str(Path(self.temp.name)/"events.sqlite3")); self.receiver=Receiver()
         self.thread=threading.Thread(target=self.receiver.serve_forever,daemon=True); self.thread.start()
         self.url="http://127.0.0.1:%d/notify"%self.receiver.server_address[1]
-        self.dispatcher=WebhookDispatcher(self.store,self.url,base_backoff=0.1)
+        self.dispatcher=WebhookDispatcher(self.store,self.url,base_backoff=0.1,bearer_token="local-integration-token")
     def tearDown(self):
         self.receiver.shutdown(); self.receiver.server_close(); self.thread.join(timeout=2); self.temp.cleanup()
     def add_event(self,host="node-a",severity="warning",when=None):
@@ -74,8 +75,39 @@ class DurableWebhookTests(unittest.TestCase):
         self.receiver.delay=0.25; self.add_event()
         WebhookDispatcher(self.store,self.url,timeout=0.1,max_attempts=1).dispatch_once()
         self.assertEqual(self.store.notification_deliveries()[0]["status"],"failed")
+    def test_destination_rejects_bad_port_and_dns_resolution_failures(self):
+        for url in ("", "https://example.org:bad/hook"):
+            with self.subTest(url=url),self.assertRaises(ValueError):
+                validate_destination(url,["example.org"])
+        with mock.patch("elsm.monitoring.webhooks.socket.getaddrinfo",side_effect=OSError("DNS unavailable")),self.assertRaises(ValueError):
+            validate_destination("https://hooks.example.org/path",["hooks.example.org"])
+
+    def test_payload_and_delivery_response_bounds_and_transport_errors(self):
+        event={"id":1,"host_id":"x"*5000,"alert_key":"k","incident_id":1,"event":"firing","severity":"warning","value":1,"created_at":"now"}
+        with self.assertRaises(ValueError): WebhookDispatcher._payload(event)
+        event["host_id"]="n"
+        response=mock.MagicMock()
+        response.status=202
+        response.__enter__.return_value=response
+        response.read.return_value=b"x"*4097
+        with mock.patch.object(self.dispatcher._opener,"open",return_value=response),self.assertRaisesRegex(RuntimeError,"response exceeds"):
+            self.dispatcher._send(event)
+        with mock.patch.object(self.dispatcher._opener,"open",side_effect=urllib.error.HTTPError(self.url,503,"busy",{},None)),self.assertRaisesRegex(RuntimeError,"HTTP 503"):
+            self.dispatcher._send(event)
+        with mock.patch.object(self.dispatcher._opener,"open",side_effect=urllib.error.URLError("offline")),self.assertRaisesRegex(RuntimeError,"delivery failed"):
+            self.dispatcher._send(event)
+
+    def test_worker_waits_and_stops_after_work(self):
+        stop=mock.Mock()
+        stop.is_set.side_effect=[False,False,True]
+        stop.wait.return_value=False
+        with mock.patch.object(self.dispatcher,"dispatch_once",side_effect=[False,True]) as dispatch:
+            self.dispatcher.run(stop)
+        self.assertEqual(dispatch.call_count,2)
+        self.assertEqual(stop.wait.call_count,1)
+
     def test_destination_allowlist_and_redirect_policy(self):
-        for url in ("http://example.org/hook","ftp://localhost/hook","https://user:pw@example.org/hook","https://example.org/hook?x=1","https://example.org:444/hook","http://127.0.0.1:0/hook"):
+        for url in ("", "https://example.org:bad/hook", "http://example.org/hook","ftp://localhost/hook","https://user:pw@example.org/hook","https://example.org/hook?x=1","https://example.org:444/hook","http://127.0.0.1:0/hook"):
             with self.subTest(url=url),self.assertRaises(ValueError): validate_destination(url,["example.org"])
         self.assertEqual(validate_destination(self.url),self.url)
         self.assertIsNone(_NoRedirect().redirect_request(None,None,302,"",{},"https://example.org/"))
@@ -85,6 +117,6 @@ class DurableWebhookTests(unittest.TestCase):
             validate_destination("https://hooks.example.org/path",["hooks.example.org"])
         with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,timeout=31)
         with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,max_attempts=0)
-        with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,bearer_token="bad\ntoken")
+        with self.assertRaises(ValueError): WebhookDispatcher(self.store,self.url,lease_seconds=0)
 
 if __name__=="__main__": unittest.main()

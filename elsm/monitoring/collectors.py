@@ -145,8 +145,7 @@ class SystemCollector:
             errors.append({"collector": "processes", "message": str(exc)[:256]})
         for service in self.services:
             try:
-                # nosec B603,B607: binary and arguments are fixed; service is config-validated.
-                result = subprocess.run(["systemctl", "is-active", "--quiet", service],
+                result = subprocess.run(["systemctl", "is-active", "--quiet", service],  # nosec B603,B607: fixed binary/argv and config-validated service.
                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                         stderr=subprocess.DEVNULL, check=False, timeout=3)
                 services[service] = "active" if result.returncode == 0 else "inactive"

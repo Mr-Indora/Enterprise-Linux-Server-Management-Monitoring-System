@@ -1,0 +1,156 @@
+---
+- name: Require an operator-provided API token
+  ansible.builtin.assert:
+    that:
+      - elsm_monitor_api_token is string
+      - elsm_monitor_api_token | length >= 24
+      - elsm_monitor_api_token is match('^[!-~]+$')
+    fail_msg: Set elsm_monitor_api_token with at least 24 printable ASCII characters using Ansible Vault.
+
+- name: Verify selected Python supports ELSM
+  ansible.builtin.command:
+    argv:
+      - "{{ elsm_monitor_python_interpreter }}"
+      - -c
+      - "import sys, venv; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)"
+  changed_when: false
+
+- name: Create ELSM service group
+  ansible.builtin.group:
+    name: elsm
+    system: true
+    state: present
+
+- name: Create non-login ELSM service account
+  ansible.builtin.user:
+    name: elsm
+    group: elsm
+    system: true
+    home: "{{ elsm_monitor_state_dir }}"
+    create_home: false
+    shell: /sbin/nologin
+    state: present
+
+- name: Create protected ELSM directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ elsm_monitor_install_dir }}", owner: root, group: root, mode: "0755" }
+    - { path: "{{ elsm_monitor_install_dir }}/elsm", owner: root, group: root, mode: "0755" }
+    - { path: "{{ elsm_monitor_config_dir }}", owner: root, group: elsm, mode: "0750" }
+    - { path: "{{ elsm_monitor_state_dir }}", owner: elsm, group: elsm, mode: "0750" }
+    - { path: /usr/local/libexec, owner: root, group: root, mode: "0755" }
+
+- name: Install ELSM Python package source
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../elsm/"
+    dest: "{{ elsm_monitor_install_dir }}/elsm/"
+    owner: root
+    group: root
+    mode: preserve
+  notify: Restart ELSM services
+
+- name: Create isolated Python virtual environment
+  ansible.builtin.command:
+    argv:
+      - "{{ elsm_monitor_python_interpreter }}"
+      - -m
+      - venv
+      - "{{ elsm_monitor_install_dir }}/venv"
+    creates: "{{ elsm_monitor_install_dir }}/venv/bin/python"
+
+- name: Install monitoring configuration
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../config/monitoring.json"
+    dest: "{{ elsm_monitor_config_dir }}/monitoring.json"
+    owner: root
+    group: elsm
+    mode: "0640"
+  notify: Restart ELSM services
+
+- name: Install protected API token
+  ansible.builtin.copy:
+    content: "{{ elsm_monitor_api_token }}\n"
+    dest: "{{ elsm_monitor_config_dir }}/api-token"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart ELSM services
+
+- name: Install operator-managed agent token inventory
+  ansible.builtin.copy:
+    content: "{{ elsm_monitor_agent_tokens | to_nice_json }}\n"
+    dest: "{{ elsm_monitor_config_dir }}/agent-tokens"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart ELSM services
+
+- name: Configure optional webhook destination
+  ansible.builtin.copy:
+    content: >-
+      ELSM_WEBHOOK_URL={{ elsm_monitor_webhook_url }}
+      ELSM_WEBHOOK_ALLOWED_HOSTS={{ elsm_monitor_webhook_allowed_hosts }}
+      ELSM_WEBHOOK_TOKEN={{ elsm_monitor_webhook_token }}
+    dest: "{{ elsm_monitor_config_dir }}/webhook.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart ELSM services
+
+- name: Configure scheduled backup retention and optional SSH copy
+  ansible.builtin.copy:
+    content: >-
+      ELSM_BACKUP_RETENTION={{ elsm_monitor_backup_retention }}
+      ELSM_BACKUP_RSYNC_TARGET={{ elsm_monitor_backup_rsync_target }}
+    dest: "{{ elsm_monitor_config_dir }}/backup.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Install monitoring systemd units
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../deploy/systemd/{{ item }}"
+    dest: "/usr/lib/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - elsm-api.service
+    - elsm-monitor.service
+    - elsm-backup.service
+    - elsm-backup.timer
+  notify:
+    - Reload systemd
+    - Restart ELSM services
+
+- name: Install restricted backup runner
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../deploy/systemd/elsm-backup.sh"
+    dest: /usr/local/libexec/elsm-backup.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Reload systemd
+
+- name: Apply pending systemd changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start ELSM monitoring and backup timer
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop:
+    - elsm-monitor.service
+    - elsm-api.service
+    - elsm-backup.timer

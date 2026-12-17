@@ -1,0 +1,403 @@
+{
+  "evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e",
+  "generated_at_utc": "2026-12-17T05:42:15Z",
+  "test_count": 86,
+  "thresholds": {
+    "line_percent_min": 95,
+    "branch_percent_min": 85
+  },
+  "totals": {
+    "covered_lines": 1520,
+    "num_statements": 1599,
+    "line_percent": 95.0594,
+    "covered_branches": 484,
+    "num_branches": 528,
+    "branch_percent": 91.6667
+  },
+  "modules": [
+    {
+      "module": "__init__.py",
+      "covered_statements": 4,
+      "statements": 4,
+      "line_percent": 100,
+      "covered_branches": 0,
+      "branches": 0,
+      "branch_percent": 100,
+      "uncovered_lines": [],
+      "uncovered_branches": []
+    },
+    {
+      "module": "alerts.py",
+      "covered_statements": 43,
+      "statements": 43,
+      "line_percent": 100,
+      "covered_branches": 28,
+      "branches": 28,
+      "branch_percent": 100,
+      "uncovered_lines": [],
+      "uncovered_branches": []
+    },
+    {
+      "module": "api.py",
+      "covered_statements": 369,
+      "statements": 373,
+      "line_percent": 98.9276,
+      "covered_branches": 140,
+      "branches": 142,
+      "branch_percent": 98.5915,
+      "uncovered_lines": [
+        233,
+        234,
+        369,
+        379
+      ],
+      "uncovered_branches": [
+        [
+          232,
+          233
+        ],
+        [
+          378,
+          379
+        ]
+      ]
+    },
+    {
+      "module": "backup.py",
+      "covered_statements": 175,
+      "statements": 193,
+      "line_percent": 90.6736,
+      "covered_branches": 52,
+      "branches": 64,
+      "branch_percent": 81.25,
+      "uncovered_lines": [
+        46,
+        47,
+        61,
+        62,
+        72,
+        73,
+        94,
+        120,
+        128,
+        142,
+        145,
+        174,
+        176,
+        187,
+        191,
+        214,
+        225,
+        227
+      ],
+      "uncovered_branches": [
+        [
+          93,
+          94
+        ],
+        [
+          119,
+          120
+        ],
+        [
+          127,
+          128
+        ],
+        [
+          141,
+          142
+        ],
+        [
+          144,
+          145
+        ],
+        [
+          173,
+          174
+        ],
+        [
+          175,
+          176
+        ],
+        [
+          186,
+          187
+        ],
+        [
+          190,
+          191
+        ],
+        [
+          213,
+          214
+        ],
+        [
+          224,
+          225
+        ],
+        [
+          226,
+          227
+        ]
+      ]
+    },
+    {
+      "module": "cli.py",
+      "covered_statements": 180,
+      "statements": 232,
+      "line_percent": 77.5862,
+      "covered_branches": 51,
+      "branches": 72,
+      "branch_percent": 70.8333,
+      "uncovered_lines": [
+        51,
+        52,
+        54,
+        62,
+        68,
+        75,
+        76,
+        77,
+        78,
+        81,
+        98,
+        110,
+        113,
+        115,
+        130,
+        131,
+        132,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        194,
+        201,
+        202,
+        203,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        222,
+        239,
+        256,
+        263
+      ],
+      "uncovered_branches": [
+        [
+          53,
+          54
+        ],
+        [
+          58,
+          62
+        ],
+        [
+          66,
+          68
+        ],
+        [
+          74,
+          75
+        ],
+        [
+          79,
+          81
+        ],
+        [
+          97,
+          98
+        ],
+        [
+          109,
+          110
+        ],
+        [
+          127,
+          -126
+        ],
+        [
+          141,
+          143
+        ],
+        [
+          146,
+          147
+        ],
+        [
+          146,
+          153
+        ],
+        [
+          193,
+          194
+        ],
+        [
+          205,
+          206
+        ],
+        [
+          205,
+          207
+        ],
+        [
+          214,
+          215
+        ],
+        [
+          214,
+          216
+        ],
+        [
+          221,
+          222
+        ],
+        [
+          227,
+          229
+        ],
+        [
+          238,
+          239
+        ],
+        [
+          255,
+          256
+        ],
+        [
+          262,
+          263
+        ]
+      ]
+    },
+    {
+      "module": "collectors.py",
+      "covered_statements": 134,
+      "statements": 134,
+      "line_percent": 100,
+      "covered_branches": 18,
+      "branches": 18,
+      "branch_percent": 100,
+      "uncovered_lines": [],
+      "uncovered_branches": []
+    },
+    {
+      "module": "config.py",
+      "covered_statements": 85,
+      "statements": 85,
+      "line_percent": 100,
+      "covered_branches": 32,
+      "branches": 32,
+      "branch_percent": 100,
+      "uncovered_lines": [],
+      "uncovered_branches": []
+    },
+    {
+      "module": "engine.py",
+      "covered_statements": 49,
+      "statements": 50,
+      "line_percent": 98,
+      "covered_branches": 5,
+      "branches": 8,
+      "branch_percent": 62.5,
+      "uncovered_lines": [
+        53
+      ],
+      "uncovered_branches": [
+        [
+          45,
+          -42
+        ],
+        [
+          52,
+          53
+        ],
+        [
+          64,
+          45
+        ]
+      ]
+    },
+    {
+      "module": "store.py",
+      "covered_statements": 306,
+      "statements": 306,
+      "line_percent": 100,
+      "covered_branches": 107,
+      "branches": 110,
+      "branch_percent": 97.2727,
+      "uncovered_lines": [],
+      "uncovered_branches": [
+        [
+          83,
+          90
+        ],
+        [
+          105,
+          107
+        ],
+        [
+          330,
+          333
+        ]
+      ]
+    },
+    {
+      "module": "webhooks.py",
+      "covered_statements": 175,
+      "statements": 179,
+      "line_percent": 97.7654,
+      "covered_branches": 51,
+      "branches": 54,
+      "branch_percent": 94.4444,
+      "uncovered_lines": [
+        33,
+        34,
+        43,
+        126
+      ],
+      "uncovered_branches": [
+        [
+          42,
+          43
+        ],
+        [
+          125,
+          126
+        ],
+        [
+          169,
+          171
+        ]
+      ]
+    }
+  ],
+  "note": "Raw JSON/XML/HTML are attached to the push workflow coverage artifact. Per-module statement counts and uncovered lines/arcs are from the successful monitoring-coverage job log; rates use covered statements over statements and covered branches over branch opportunities.",
+  "raw_artifact_url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659/artifacts/16796944418",
+  "ci": {
+    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448",
+    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107268"
+  },
+  "raw_artifact": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17085341832",
+  "implementation_revision": "314855c07b11c7d82c9a9359ee1fc512e5d348d4"
+}

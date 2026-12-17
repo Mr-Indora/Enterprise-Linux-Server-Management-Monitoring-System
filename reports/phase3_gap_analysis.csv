@@ -1,0 +1,20 @@
+area,phase2_gap,phase3_action,status,remaining_evidence
+Freshness,Historical samples always emitted as up,Add freshness-aware up age and last-seen metrics,implemented,Ubuntu regression and live scrape CI
+Inventory,Prometheus silently stopped after 200 hosts,Add 1000-host storage cap and complete snapshot enumeration,implemented,CI verifies 205 hosts and explicit overflow failure
+Health,Readiness path always returned HTTP 200,Separate liveness and readiness with HTTP 503 for unavailable or stale state,implemented,API regression tests
+API resources,ThreadingHTTPServer created unbounded daemon workers,Cap workers backlog path and response sizes; apply socket timeout; drain worker threads at close,implemented,Slow-client regression and Ubuntu API tests
+Engine schedule,Slow collections caused immediate catch-up iterations,Skip missed intervals and use bounded recovery backoff,implemented,Mock-clock scheduler regression
+Engine failure,Storage and alert errors could end monitoring loop,Catch iteration failures and retry with bounded backoff,implemented,Injected storage-failure regression
+SQLite,Transaction setup failures could leak connections and sample sizes were unbounded,Move transaction setup inside cleanup scope and validate identity shape and byte limits,implemented,Rollback corruption and oversized-input tests
+Dashboard,Known hosts were presented as online,Expose online stale offline state based on sample age,implemented,API and live dashboard integration
+Systemd,No repeatable service install or rollback,Add dedicated account credential-based API token two units installer and retaining uninstall,implemented not deployed,EL acceptance requires disposable EL9 host
+Compose,Containers retained default capabilities and writable root filesystems,Drop capabilities use no-new-privileges read-only root filesystems local-only ports and explicit writable mounts,implemented,Compose config/runtime workflow must pass final run
+Performance,Only plan CLI timing existed,Add live collector and synthetic DB/API scaling benchmark,implemented in CI,Hosted Ubuntu workload is not fleet hardware evidence
+Notifications,Notification records were not delivered,No sender or delivery history added,not implemented,Needs local webhook receiver and lifecycle integration test
+Python multi-host,Only local collector/API host existed,Host availability improved but no remote authenticated agent or central registration added,not implemented,Three authorized endpoint test still needed
+Backup recovery,Backup event ingestion only,No consistent SQLite backup or restore integration added,not implemented,Integrity/rotation and measured restore required
+Ansible,Single example playbook only,No reusable role refactor added,not implemented,EL syntax/apply/idempotency run still needed
+Security scanning,No dependency or image vulnerability scan,No trustworthy scanner results obtained,not run,Run pinned dependency and image scanners and record findings
+SLIs/SLOs,No self-monitoring objectives,No measured SLO/error-budget calculator added,not implemented,Define window and measured collection/API/delivery objectives
+Colab,No portable notebook,Not yet created,not implemented,Notebook deliverable remains outstanding
+RHEL verification,No target runtime,Acceptance script expanded but not executed,blocked,Owner must run on disposable RHEL 9 VM

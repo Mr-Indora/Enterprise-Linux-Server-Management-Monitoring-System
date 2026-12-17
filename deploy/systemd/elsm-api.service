@@ -1,0 +1,39 @@
+[Unit]
+Description=ELSM read-only monitoring API
+After=elsm-monitor.service
+Wants=elsm-monitor.service
+
+[Service]
+Type=simple
+User=elsm
+Group=elsm
+WorkingDirectory=/opt/elsm
+Environment=PYTHONPATH=/opt/elsm
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/elsm/webhook.env
+LoadCredential=api-token:/etc/elsm/api-token
+LoadCredential=agent-tokens:/etc/elsm/agent-tokens
+ExecStart=/opt/elsm/venv/bin/python -m elsm.monitoring.cli serve --config /etc/elsm/monitoring.json --database /var/lib/elsm/monitoring.sqlite3 --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+KillSignal=SIGTERM
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/elsm
+ReadOnlyPaths=/etc/elsm
+
+[Install]
+WantedBy=multi-user.target

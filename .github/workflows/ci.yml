@@ -1,0 +1,291 @@
+name: portable-quality
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-compatibility:
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: '3.9'
+            os: ubuntu-22.04
+          - python-version: '3.10'
+            os: ubuntu-latest
+          - python-version: '3.11'
+            os: ubuntu-latest
+          - python-version: '3.12'
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up supported Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile and run core tests
+        run: |
+          python -m compileall -q elsm tests benchmarks
+          python -m unittest discover -s tests/unit -p 'test_monitoring.py' -v
+          python -m unittest discover -s tests/unit -p 'test_monitoring_backup.py' -v
+          python -m unittest discover -s tests/unit -p 'test_automation_cli.py' -v
+
+  monitoring-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Run tests and emit coverage reports
+        run: |
+          python -m pip install --disable-pip-version-check coverage
+          test_status=0
+          report_status=0
+          gate_status=0
+          coverage run --branch --source=elsm.monitoring -m unittest discover -s tests/unit -p 'test_monitoring*.py' || test_status=$?
+          coverage report --include='elsm/monitoring/*.py' --show-missing || report_status=$?
+          coverage json --include='elsm/monitoring/*.py' -o "$RUNNER_TEMP/elsm-coverage.json" || report_status=$?
+          coverage xml --include='elsm/monitoring/*.py' -o "$RUNNER_TEMP/elsm-coverage.xml" || report_status=$?
+          coverage html --include='elsm/monitoring/*.py' -d "$RUNNER_TEMP/elsm-coverage-html" || report_status=$?
+          if [[ -s "$RUNNER_TEMP/elsm-coverage.json" ]]; then
+            python - "$RUNNER_TEMP/elsm-coverage.json" <<'PY' || gate_status=$?
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          totals = data["totals"]
+          lines = totals["covered_lines"] / totals["num_statements"]
+          branches = totals["covered_branches"] / totals["num_branches"] if totals["num_branches"] else 1.0
+          print(f"Exact line coverage: {lines:.4%} ({totals['covered_lines']}/{totals['num_statements']})")
+          print(f"Exact branch coverage: {branches:.4%} ({totals['covered_branches']}/{totals['num_branches']})")
+          for path, data in data["files"].items():
+              print(f"UNCOVERED {path}: lines={data.get('missing_lines', [])}; branches={data.get('missing_branches', [])}")
+          if lines < 0.95: raise SystemExit("line coverage is below the 95% requirement")
+          if branches < 0.85: raise SystemExit("branch coverage is below the 85% requirement")
+          PY
+          fi
+          if (( test_status != 0 )); then exit "$test_status"; fi
+          if (( report_status != 0 )); then exit "$report_status"; fi
+          exit "$gate_status"
+      - name: Upload monitoring coverage evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: elsm-phase3-coverage-evidence
+          path: |
+            ${{ runner.temp }}/elsm-coverage.json
+            ${{ runner.temp }}/elsm-coverage.xml
+            ${{ runner.temp }}/elsm-coverage-html/
+          if-no-files-found: ignore
+  portable-checks:
+    needs: monitoring-coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Compile Python source and tests
+        run: |
+          python -m compileall -q elsm tests benchmarks
+          python -m py_compile bin/elsm
+      - name: Build complete source and release package
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          import zipfile
+          root = Path('.')
+          output = Path(os.environ['RUNNER_TEMP']) / 'ELSM_v2_Release_Candidate.zip'
+          excluded = {'.git', '.venv', '__pycache__', '.pytest_cache', '.mypy_cache', 'dist', 'build'}
+          with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for path in root.rglob('*'):
+                  relative = path.relative_to(root)
+                  if not path.is_file() or any(part in excluded for part in relative.parts):
+                      continue
+                  if relative.parts[:1] == ('reports',) and (relative.name.startswith('phase3_') or False):
+                      continue
+                  if relative.parts[:1] == ('output',) and relative.name == 'ELSM_v2_Release_Candidate.zip':
+                      continue
+                  archive.write(path, relative.as_posix())
+          print(f'Created {output} ({output.stat().st_size} bytes)')
+          PY
+      - name: Upload complete source and release package
+        uses: actions/upload-artifact@v6
+        with:
+          name: ELSM_v2_Release_Candidate
+          path: ${{ runner.temp }}/ELSM_v2_Release_Candidate.zip
+          if-no-files-found: error
+      - name: Run Python CLI tests
+        run: python tests/unit/test_automation_cli.py
+      - name: Run monitoring unit and API integration tests
+        run: |
+          python -m unittest discover -s tests/unit -p 'test_monitoring.py' -v
+          python -m unittest discover -s tests/unit -p 'test_monitoring_backup.py' -v
+      - name: Exercise live Linux collectors and storage
+        run: python -m unittest discover -s tests/integration -p 'linux_monitoring_smoke.py' -v
+      - name: Verify three independent authenticated agent processes
+        run: python tests/integration/multinode_agent_smoke.py
+      - name: Run bounded three-agent monitoring soak on Linux
+        run: python -m benchmarks.monitoring_soak --duration-seconds 1800 --output "$RUNNER_TEMP/elsm-monitoring-soak.json"
+      - name: Benchmark monitoring collectors, SQLite and API workloads
+        run: python -m benchmarks.monitoring_benchmark --output "$RUNNER_TEMP/elsm-phase3-benchmark" --requests 25 --rounds-per-host 5
+      - name: Publish monitoring benchmark summary
+        run: cat "$RUNNER_TEMP/elsm-phase3-benchmark/phase3_benchmark_report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Benchmark SQLite backup and restore
+        run: python -m benchmarks.backup_restore_benchmark --samples 250 --output "$RUNNER_TEMP/elsm-backup-restore-benchmark.json"
+      - name: Exercise scheduled backup rotation and failure incidents on Linux
+        run: bash tests/integration/backup_scheduler_smoke.sh
+      - name: Upload SQLite backup and restore benchmark evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: elsm-phase3-backup-restore-benchmark
+          path: ${{ runner.temp }}/elsm-backup-restore-benchmark.json
+          if-no-files-found: error
+      - name: Upload Phase 3 monitoring benchmark evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: elsm-phase3-monitoring-benchmark
+          path: ${{ runner.temp }}/elsm-phase3-benchmark/
+          if-no-files-found: error
+      - name: Recheck the safe plan benchmark on Linux
+        run: python benchmarks/compare_plan_cli.py --runs 25 --base-ref origin/main --output "$RUNNER_TEMP/elsm-plan-benchmark.json"
+      - name: Upload Linux benchmark evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: elsm-phase2-linux-benchmark
+          path: ${{ runner.temp }}/elsm-plan-benchmark.json
+          if-no-files-found: error
+      - name: Capture the live ELSM dashboard
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+          python tests/integration/dashboard_screenshot.py --output "$RUNNER_TEMP/elsm-dashboard.png"
+      - name: Upload dashboard screenshot evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: elsm-phase2-dashboard-screenshot
+          path: ${{ runner.temp }}/elsm-dashboard.png
+          if-no-files-found: error
+      - name: Validate observability stack configuration
+        working-directory: deploy/observability
+        run: |
+          cp .env.example .env
+          docker compose -f compose.yml config --quiet
+          docker compose -f compose.yml run --rm --no-deps --entrypoint=/bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+          docker compose -f compose.yml run --rm --no-deps --entrypoint=/bin/promtool prometheus check rules /etc/prometheus/alert-rules.yml
+          docker compose -f compose.yml run --rm --no-deps --entrypoint=/bin/amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
+          docker compose -f compose.yml down --remove-orphans
+      - name: Run and smoke-test the observability stack on Ubuntu
+        working-directory: deploy/observability
+        run: |
+          GRAFANA_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          printf 'GRAFANA_ADMIN_USER=admin\nGRAFANA_ADMIN_PASSWORD=%s\n' "$GRAFANA_PASSWORD" > .env
+          cleanup() { docker compose -f compose.yml down --volumes --remove-orphans; }
+          trap cleanup EXIT
+          docker compose -f compose.yml up -d
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:9090/-/ready >/dev/null && \
+               curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1 && \
+               curl -fsS http://127.0.0.1:9093/-/ready >/dev/null; then break; fi
+            sleep 2
+          done
+          node_ready=0
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:9090/api/v1/targets > "$RUNNER_TEMP/elsm-targets.json"
+            if python -c 'import json,sys; d=json.load(open(sys.argv[1])); n=[t for t in d["data"]["activeTargets"] if t["labels"].get("job")=="node"]; raise SystemExit(0 if n and all(t["health"]=="up" for t in n) else 1)' "$RUNNER_TEMP/elsm-targets.json" >/dev/null 2>&1; then node_ready=1; break; fi
+            sleep 2
+          done
+          test "$node_ready" -eq 1
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); n=[t for t in d["data"]["activeTargets"] if t["labels"].get("job")=="node"]; assert n and all(t["health"]=="up" for t in n), n; print("Prometheus node target: up")' "$RUNNER_TEMP/elsm-targets.json"
+          curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=node_memory_MemTotal_bytes' > "$RUNNER_TEMP/elsm-query.json"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"]=="success" and d["data"]["result"], d; print("Prometheus host metrics query: passed")' "$RUNNER_TEMP/elsm-query.json"
+          curl -fsS -u "admin:$GRAFANA_PASSWORD" http://127.0.0.1:3000/api/dashboards/uid/elsm-node-health >/dev/null
+          echo "Grafana health and provisioned dashboard: passed"
+          docker compose -f compose.yml down --volumes --remove-orphans
+          trap - EXIT
+      - name: Validate Bash syntax and optional integrations
+        run: bash tests/static/check-shell.sh
+      - name: Validate reusable Ansible deployment role
+        run: |
+          python -m pip install --disable-pip-version-check ansible-core ansible-lint
+          ansible-playbook --syntax-check -i ansible/inventory.example.ini ansible/site.yml
+          ansible-lint --offline ansible/site.yml
+      - name: Run portable Bash unit tests
+        run: |
+          bash tests/unit/test-config-validation.sh
+          bash tests/unit/test-health-thresholds.sh
+          bash tests/unit/test-storage-validation.sh
+      - name: Download raw coverage evidence for release bundle
+        uses: actions/download-artifact@v6
+        with:
+          name: elsm-phase3-coverage-evidence
+          path: ${{ runner.temp }}/elsm-coverage-evidence
+      - name: Build final engineering evidence archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          import zipfile
+          root = Path('.')
+          temp = Path(os.environ['RUNNER_TEMP'])
+          archive_path = temp / 'ELSM_Final_Engineering_Evidence.zip'
+          selected = [
+              'reports/coverage.json',
+              'reports/final_scorecard.json',
+              'reports/final_acceptance_matrix.csv',
+              'reports/final_gap_register.csv',
+              'reports/final_security_scan_results.json',
+              'reports/final_engineering_report.md',
+              'reports/final_notification_delivery_results.json',
+              'reports/final_multinode_results.json',
+              'reports/final_backup_restore_results.json',
+              'reports/final_deployment_acceptance_results.json',
+              'ELSM_RHEL_Acceptance_Guide.md',
+              'ELSM_Final_Validation.ipynb',
+              'docs/ELSM_Module_Learning_Guide.md',
+              'docs/ELSM_Demo_Guide.md',
+              'reports/resume_bullets.md',
+              'docs/evidence/ELSM Apache Dashboard on RHEL.png',
+          ]
+          with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for name in selected:
+                  path = root / name
+                  if path.is_file():
+                      archive.write(path, name)
+              generated = [
+                  temp / 'elsm-monitoring-soak.json',
+                  temp / 'elsm-backup-restore-benchmark.json',
+                  temp / 'elsm-plan-benchmark.json',
+                  temp / 'elsm-dashboard.png',
+              ]
+              for path in generated:
+                  if path.is_file():
+                      archive.write(path, f'ci-generated/{path.name}')
+              coverage = temp / 'elsm-coverage-evidence'
+              if coverage.exists():
+                  for path in coverage.rglob('*'):
+                      if path.is_file():
+                          archive.write(path, f'coverage-raw/{path.relative_to(coverage).as_posix()}')
+          print(f'Created {archive_path} ({archive_path.stat().st_size} bytes)')
+          PY
+      - name: Upload final engineering evidence archive
+        uses: actions/upload-artifact@v6
+        with:
+          name: ELSM_Final_Engineering_Evidence
+          path: ${{ runner.temp }}/ELSM_Final_Engineering_Evidence.zip
+          if-no-files-found: error

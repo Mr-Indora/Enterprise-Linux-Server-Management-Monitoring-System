@@ -1,0 +1,22 @@
+{
+  "status": "PARTIAL_SINGLE_HOST",
+  "verified": [
+    "bounded API worker/request handling",
+    "storage rollback/corruption preservation",
+    "missed-interval behavior",
+    "bounded retry",
+    "freshness reporting",
+    "backup restore integrity",
+    "30-minute single-runner authenticated agent soak with offline detection and recovery",
+    "isolated loopback notification retry and recovery delivery"
+  ],
+  "not_run": [
+    "independent multi-host network partition",
+    "RHEL reboot and target recovery acceptance",
+    "real off-host SSH backup restore"
+  ],
+  "fault_injection_scope": "disposable local test fixtures only",
+  "evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e",
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448",
+  "implementation_revision": "314855c07b11c7d82c9a9359ee1fc512e5d348d4"
+}

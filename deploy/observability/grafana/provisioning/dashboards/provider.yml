@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: ELSM
+    orgId: 1
+    folder: ELSM
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

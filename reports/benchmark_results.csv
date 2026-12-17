@@ -1,0 +1,5 @@
+workload,method,revision,runs,median_ms,p95_ms,min_ms,max_ms,environment_and_limits
+safe plan CLI,sequential pilot,main baseline,25,105.56,182.15,64.83,214.55,"Windows 11, Python 3.12.16; report/log writes; exploratory"
+safe plan CLI,sequential pilot,feature branch,25,1451.08,3407.34,565.26,3870.10,"Windows 11, Python 3.12.16; report/log writes; cause not isolated"
+safe plan CLI,alternating rerun,main baseline,12,153.56,535.92,81.50,707.70,"Windows 11, Python 3.12.16; same interpreter; high variance"
+safe plan CLI,alternating rerun,feature branch,12,1834.65,3089.35,669.20,3360.30,"Windows 11, Python 3.12.16; same interpreter; high variance"

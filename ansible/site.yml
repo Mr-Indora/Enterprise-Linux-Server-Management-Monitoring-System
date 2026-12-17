@@ -1,0 +1,5 @@
+- name: Deploy ELSM monitoring services
+  hosts: elsm
+  become: true
+  roles:
+    - role: elsm_monitor

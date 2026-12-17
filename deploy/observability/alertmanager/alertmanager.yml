@@ -1,0 +1,10 @@
+# Alerts are grouped and retained, but no outbound receiver is configured.
+# Add an operator-approved email, PagerDuty, or webhook receiver before relying on notifications.
+route:
+  receiver: operator-config-required
+  group_by: [alertname, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+receivers:
+  - name: operator-config-required

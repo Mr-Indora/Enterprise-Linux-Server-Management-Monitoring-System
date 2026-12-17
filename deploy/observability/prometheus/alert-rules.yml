@@ -1,0 +1,24 @@
+groups:
+  - name: node-health
+    rules:
+      - alert: NodeExporterDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node exporter is unreachable on {{ $labels.instance }}"
+      - alert: HostMemoryHigh
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memory use is above 90% on {{ $labels.instance }}"
+      - alert: HostFilesystemSpaceLow
+        expr: 100 * (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Filesystem use is above 90% on {{ $labels.instance }}"

@@ -1,30 +1,36 @@
-# Automation safety review
+# Security review
 
-## Scope and limitations
+## Verified controls
 
-Review scope: the central `bin/elsm` workflow, `config/automation.json`, status/test entry points, report/log writes, and the reviewed deployment boundary. This is a repository-level safety review, not a penetration test, independent security audit, RHEL hardening certification, or proof of network exposure. No RHEL host or second VM was available for live review.
+The API uses bearer authentication for monitoring reads and node-specific
+credentials for ingestion. Non-loopback binds require TLS configuration.
+Input validation bounds payloads, timestamps, request sizes and worker concurrency.
+Sensitive telemetry attributes are redacted before persistence.
 
-## Controls verified in code
+Webhook delivery checks destination policy and DNS at delivery time,
+pins resolved addresses, verifies TLS and refuses redirects and proxies.
+Retry and lease state persists in SQLite. Backup and restore validate paths,
+checksums and SQLite integrity. Restore refuses to overwrite an existing file.
 
-- `test`, `preflight`, `validate`, `status`, `plan`, and `report` do not invoke component deployment scripts. Target validation runs only the read-only integration scripts and only on a detected RHEL 9 host.
-- `deploy --profile lab` records BLOCKED and invokes no host command. The lab profile does not perform automatic package, account, mount, firewall, SELinux, systemd, storage, or reboot changes.
-- Repository-script paths configured for discovery resolve within the project tree; tests are limited to the configured unit-test directory.
-- Reports are atomically written as mode `0600`; log summaries are mode `0600` and are not appended to unless an existing log has the ELSM marker. Symlinked output paths and non-regular output files are rejected.
-- Custom report/log paths are restricted to `/tmp`, `/var/tmp`, or the current user's home. Custom logs must be named `automation.log`.
-- Component storage creation remains manual; the project does not provide an automated `pvcreate`, `vgcreate`, `lvcreate`, partition, `wipefs`, or `mkfs` path.
-- Firewall and SELinux changes remain explicitly reviewed operations. The status command reports current state but does not remediate it.
+Systemd units restrict privileges. Container settings and the optional
+Compose deployment require operator review on the target host.
+These controls do not constitute a penetration test.
 
-## Residual risks and required target review
+## Scan results
 
-| Area | Finding / required action | Status |
-|---|---|---|
-| Captured command output | Text/JSON reports retain complete subprocess stdout/stderr. These can contain hostnames, process names, paths, or network details. Keep reports root/user-private and sanitize before sharing. | Documented; local file modes tested |
-| Firewall/SELinux | The repository does not apply the reviewed policy automatically. Confirm actual interfaces, zones, existing broad service entries, approved CIDRs, listeners, labels, and AVCs on RHEL before making changes. | RHEL review NOT RUN |
-| Storage | Manual commands in the storage runbook can destroy data if the operator chooses the wrong device. Positively identify the disposable disk and require exact-path confirmation; stop on ambiguity. | No automated destructive path; RHEL disk acceptance NOT RUN |
-| Identity and ACLs | Existing primary-group conflicts and foreign sudoers content are guarded, but final access parity requires target positive/negative tests and inspection of ACLs/user data. | Fixture tests passed; target review NOT RUN |
-| Backup retention | Retention removes expired matching ELSM archives and checksum sidecars from the canonical destination. Preserve a separate backup before any target retention test; validate actual restore separately. | Fixture tests passed; target retention/restore NOT RUN |
-| Remote exposure | Local listener/firewall output cannot establish network reachability or source restrictions from a client. | Second-host acceptance NOT RUN |
+The [push security run](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501) and [PR security run](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107208)
+at revision `17da7376cf480372b015696614c4e7c356cad63e` failed the Trivy image gate.
+CodeQL analysis, Gitleaks, Bandit, pip-audit, SBOM generation and Trivy
+source/configuration checks passed. CodeQL reported no new alerts in changed
+PR code. Existing branch alerts were not enumerated and require owner review.
 
-## Review outcome
+Trivy reported 179 HIGH instances across 12 CVEs. Grafana 13.4.0 accounts
+for 137 instances, Alertmanager v0.35.1 for 18, Prometheus v3.17.0 for 16,
+and Node Exporter v1.13.1 for 8. Findings include Go standard-library and
+golang.org/x/net versions, plus the previously reported Grafana and
+Alertmanager components. The vulnerability database can change between runs.
 
-No automatic deployment or remediation is approved by this review. The automation CLI is suitable for local test orchestration and safe reporting, not as a full deployment orchestrator. Full RHEL 9.6 acceptance remains NOT RUN; follow [the acceptance checklist](../tests/manual/acceptance-checklist.md) and record actual sanitized evidence.
+See the [scan summary](../reports/final_security_scan_results.json) for
+CVE counts and the [push scan log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501) for individual paths and fixes.
+No finding was suppressed and the gate was not waived.
+The owner must verify supported fixed images and rerun the scan.

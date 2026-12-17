@@ -1,0 +1,12 @@
+---
+elsm_monitor_install_dir: /opt/elsm
+elsm_monitor_config_dir: /etc/elsm
+elsm_monitor_state_dir: /var/lib/elsm
+elsm_monitor_python_interpreter: /usr/bin/python3
+elsm_monitor_api_token: ""
+elsm_monitor_agent_tokens: {}
+elsm_monitor_webhook_url: ""
+elsm_monitor_webhook_allowed_hosts: ""
+elsm_monitor_webhook_token: ""
+elsm_monitor_backup_retention: "14"
+elsm_monitor_backup_rsync_target: ""

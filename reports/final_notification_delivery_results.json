@@ -1,0 +1,24 @@
+{
+  "evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e",
+  "status": "PASS_LOCAL_LOOPBACK_INTEGRATION",
+  "tests": {
+    "firing_and_recovery": true,
+    "warning_and_critical": true,
+    "deduplication": true,
+    "bounded_retry_then_success": true,
+    "terminal_failure_tracking": true,
+    "timeout": true,
+    "pending_lease_restart_recovery": true,
+    "destination_allowlist_and_ssrf_policy": true,
+    "dns_rebinding_ip_pinning": true,
+    "proxy_bypass": true,
+    "tls_hostname_verification": true,
+    "redirect_refusal": true,
+    "dns_deadline": true,
+    "lease_consistency": true
+  },
+  "observed_delivery": "Local loopback integration verified; latency not restated in this release run.",
+  "external_delivery": "NOT RUN; no external endpoint or credentials used",
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448",
+  "implementation_revision": "314855c07b11c7d82c9a9359ee1fc512e5d348d4"
+}

@@ -1,1 +1,3 @@
 * text=auto eol=lf
+tests/manual/*.sh text eol=lf
+deploy/systemd/*.sh text eol=lf

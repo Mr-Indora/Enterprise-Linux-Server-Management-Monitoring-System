@@ -1,0 +1,109 @@
+{
+  "latest_ci_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448",
+  "evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e",
+  "linux_ci": {
+    "python_3_9_to_3_12": "PASS",
+    "portable_cli_monitoring_backup": "PASS",
+    "live_linux_smoke": "PASS",
+    "agent_process_integration": "PASS",
+    "bounded_30_minute_soak": "PASS",
+    "monitoring_benchmark": "PASS",
+    "backup_restore_benchmark": "PASS",
+    "coverage_gate": "PASS",
+    "scheduled_backup_retention_failure": "PASS",
+    "dashboard_and_observability_stack": "PASS",
+    "ansible_syntax_and_lint": "PASS",
+    "portable_bash_tests": "PASS"
+  },
+  "coverage": {
+    "monitoring_tests": 86,
+    "line_percent": 95.0594,
+    "covered_lines": 1520,
+    "statements": 1599,
+    "branch_percent": 91.6667,
+    "covered_branches": 484,
+    "branches": 528,
+    "required_line_percent": 95,
+    "required_branch_percent": 85
+  },
+  "soak": {
+    "actual_agent_processes": 3,
+    "agent_push_latency_ms": {
+      "p50": 118.334,
+      "p95": 126.585,
+      "p99": 128.491,
+      "sample_count": 8679
+    },
+    "api_error_rate_percent": 0,
+    "api_errors": 0,
+    "api_reads": 0,
+    "api_requests_per_second": 4.822,
+    "api_requests_total": 8679,
+    "collection_attempts": 8679,
+    "collection_success_percent": 100,
+    "collection_successes": 8679,
+    "cpu_percent_parent_plus_waited_children": 53.956,
+    "cycles": 2894,
+    "database_and_wal_final_bytes": 11202560,
+    "database_and_wal_growth_bytes": 11108352,
+    "database_and_wal_start_bytes": 94208,
+    "duration_seconds": 1800,
+    "environment": "GitHub-hosted Ubuntu; one runner with local API and separate CLI agent child processes",
+    "finished_at": "2026-12-17T06:15:21.647+00:00",
+    "inventory_read_latency_ms": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "sample_count": 0
+    },
+    "offline_detection_seconds": 1.869,
+    "offline_incident_opened": true,
+    "offline_threshold_override_seconds": 2,
+    "parent_process_rss_end_kib": 30896,
+    "parent_process_rss_growth_kib": 1920,
+    "parent_process_rss_start_kib": 28976,
+    "per_node_collection": {
+      "soak-node-1": {
+        "attempts": 2894,
+        "successes": 2894
+      },
+      "soak-node-2": {
+        "attempts": 2894,
+        "successes": 2894
+      },
+      "soak-node-3": {
+        "attempts": 2891,
+        "successes": 2891
+      }
+    },
+    "physical_hosts": 1,
+    "recovery_seconds_from_offline_detection": 0.139,
+    "started_at": "2026-12-17T05:45:21.647+00:00",
+    "synthetic_inventory_rows": 0
+  },
+  "security": {
+    "codeql": "PASS_NO_NEW_ALERTS_IN_PR_CHANGED_CODE",
+    "gitleaks": "PASS",
+    "bandit": "PASS",
+    "pip_audit": "PASS",
+    "sbom": "GENERATED",
+    "trivy_source_config": "PASS",
+    "trivy_images": "FAIL_179_HIGH_FINDINGS_12_CVES",
+    "evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e"
+  },
+  "not_run": [
+    "authorized RHEL 9 VM acceptance",
+    "three separate machine endpoints",
+    "real isolated SSH transfer and checksum restore",
+    "Ansible role applied twice/idempotency",
+    "Google Colab",
+    "alternating A/B/A performance comparison"
+  ],
+  "workflow_runs": {
+    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448",
+    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107268",
+    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501",
+    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107208"
+  },
+  "implementation_revision": "314855c07b11c7d82c9a9359ee1fc512e5d348d4"
+}

@@ -20,7 +20,7 @@ Use `/api/hosts` with the bearer token from the quick start.
 
 Show the incident route and explain periodic offline reconciliation.
 An empty incident list is valid for a healthy demonstration.
-Use the [hosted soak log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/job/151967210112)
+Use the [hosted soak log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/job/154078641796)
 for recorded offline and recovery behavior. Three agent processes ran on
 one hosted Ubuntu runner.
 
@@ -28,13 +28,13 @@ one hosted Ubuntu runner.
 
 Create a local archive and restore to a new temporary path using the
 [CLI examples](../README.md#api-and-cli-examples).
-Explain checksum validation and overwrite protection. The [push benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804377865)
+Explain checksum validation and overwrite protection. The [push benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17086683693)
 used 250 synthetic rows.
 
 ## 4:00–5:00 — Evidence and limits
 
 Open the [evidence index](../reports/FINAL_EVIDENCE_INDEX.md) and
 [security results](../reports/final_security_scan_results.json).
-The portable workflow passed. The image security gate failed with 11 HIGH
-instances across six CVEs. RHEL 9 and independent-host acceptance remain open.
+The portable workflow passed. The image security gate failed with 179 HIGH
+instances across 12 CVEs. RHEL 9 and independent-host acceptance remain open.
 Stop the background processes using the quick-start instructions.

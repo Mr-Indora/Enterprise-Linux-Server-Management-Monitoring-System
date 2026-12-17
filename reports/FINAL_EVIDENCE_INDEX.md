@@ -2,16 +2,22 @@
 
 ## Evidence revision
 
-The verified implementation revision is `314855c07b11c7d82c9a9359ee1fc512e5d348d4`.
-Documentation commits may follow this revision. Run results below refer to the
-implementation revision and do not certify later changes.
+The latest verified revision is `17da7376cf480372b015696614c4e7c356cad63e`.
+The monitoring implementation is unchanged since `314855c07b11c7d82c9a9359ee1fc512e5d348d4`. Documentation commits may follow this revision. Run results below refer to the
+listed revision and do not certify later changes.
 
 | Workflow | Result | Evidence |
 |---|---|---|
-| Portable push | PASS, six jobs | [Run 49377519566](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566) |
-| Portable PR | PASS, six jobs | [Run 49377537303](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303) |
-| Security push | FAIL, image gate | [Run 49377519327](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327) |
-| Security PR | FAIL, image gate | [Run 49377537345](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345) |
+| Portable push | PASS, six jobs | [Run 49986100448](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448) |
+| Portable PR | PASS, six jobs | [Run 49986107268](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107268) |
+| Security push | FAIL, image gate | [Run 49986100501](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501) |
+| Security PR | FAIL, image gate | [Run 49986107208](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107208) |
+
+The security runs above used documentation revision `17da7376cf480372b015696614c4e7c356cad63e`. The
+portable runs used the same revision. The earlier
+[security push](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327)
+reported 11 HIGH instances across six CVEs. The newer scan reported 179 HIGH
+instances across 12 CVEs as the vulnerability database changed.
 
 The security jobs passed CodeQL analysis, Gitleaks, Python analysis and dependency
 audit, SBOM generation and Linux notebook execution. Trivy image scanning failed.
@@ -21,19 +27,19 @@ CodeQL reported no new alerts in changed PR code. Existing branch alerts were no
 
 | Artifact | Run | Contents |
 |---|---|---|
-| [Coverage](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16803395590) | Push | JSON, XML and HTML; 86 tests, 1,520/1,599 statements, 484/528 branches |
-| [Monitoring benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804358089) | Push | Synthetic 1–100 host workload summary and raw CSV |
-| [Backup benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804377865) | Push | 250 synthetic rows, 14,861 bytes, 6.247ms backup, 2.021ms restore, integrity ok |
-| [Soak log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/job/151967210112) | Push | 1,800 seconds, 8,586 successful pushes, zero API errors |
+| [Coverage](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17085341832) | Push | JSON, XML and HTML; 86 tests, 1,520/1,599 statements, 484/528 branches |
+| [Monitoring benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17087375172) | Push | Synthetic 1–100 host workload summary and raw CSV |
+| [Backup benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17086683693) | Push | 250 synthetic rows, 14,842 bytes, 5.805ms backup, 1.971ms restore, integrity ok |
+| [Soak log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/job/154078641796) | Push | 1,800 seconds, 8,679 successful pushes, zero API errors |
 | [Dashboard](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303/artifacts/16806216765) | PR | Genuine dashboard screenshot |
-| [PR coverage](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303/artifacts/16801264119) | PR | Separate coverage artifact |
-| [PR monitoring benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303/artifacts/16806700077) | PR | Separate benchmark workload |
-| [PR backup benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303/artifacts/16806320298) | PR | 14,855 bytes, 6.534ms backup, 2.048ms restore |
+| [PR coverage](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107268/artifacts/17084786716) | PR | Separate coverage artifact |
+| [PR monitoring benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107268/artifacts/17085644873) | PR | Separate benchmark workload |
+| [PR backup benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107268/artifacts/17086788284) | PR | 14,845 bytes, 7.962ms backup, 2.701ms restore |
 
 The push soak ran three authenticated client processes and one API on one Ubuntu
 runner. CPU included the parent and waited child processes. Parent RSS grew
-2,244 KiB; DB plus WAL grew 10,981,376 bytes. Offline detection took 1.873s and
-recovery 0.141s with a two-second test threshold. These timings do not represent
+1,920 KiB; DB plus WAL grew 11,108,352 bytes. Offline detection took 1.869s and
+recovery 0.139s with a two-second test threshold. These timings do not represent
 the default freshness settings or independent machines.
 
 ## Repository summaries

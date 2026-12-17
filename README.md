@@ -12,18 +12,18 @@ The monitoring service can run locally or accept authenticated telemetry from co
 
 ## Key engineering results
 
-The following results refer to tested revision `314855c07b11c7d82c9a9359ee1fc512e5d348d4`.
-The documentation revision may be newer. The [evidence index](reports/FINAL_EVIDENCE_INDEX.md)
+The following results refer to tested revision `17da7376cf480372b015696614c4e7c356cad63e`.
+The monitoring implementation is unchanged since `314855c07b11c7d82c9a9359ee1fc512e5d348d4`. The [evidence index](reports/FINAL_EVIDENCE_INDEX.md)
 links to the corresponding runs and artifacts.
 
 | Measurement | Verified result | Evidence |
 |---|---|---|
-| Monitoring tests | 86 passed | [Coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16803395590) |
-| Statement coverage | 95.0594% (1,520 / 1,599) | [Coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16803395590) |
-| Branch coverage | 91.6667% (484 / 528) | [Coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16803395590) |
-| Portable CI | Six jobs passed on push and PR | [Push](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566) · [PR](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303) |
-| Hosted soak | 8,586 / 8,586 pushes in 1,800 seconds | [Push job log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/job/151967210112) |
-| Synthetic backup | 250 rows, integrity check ok | [Push backup artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804377865) |
+| Monitoring tests | 86 passed | [Coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17085341832) |
+| Statement coverage | 95.0594% (1,520 / 1,599) | [Coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17085341832) |
+| Branch coverage | 91.6667% (484 / 528) | [Coverage artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17085341832) |
+| Portable CI | Six jobs passed on push and PR | [Push](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448) · [PR](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107268) |
+| Hosted soak | 8,679 / 8,679 pushes in 1,800 seconds | [Push job log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/job/154078641796) |
+| Synthetic backup | 250 rows, integrity check ok | [Push backup artifact](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17086683693) |
 
 ## Dashboard preview
 
@@ -190,13 +190,13 @@ Keep the temporary directory while inspecting results. Remove it when no longer 
 
 The hosted push soak used three authenticated CLI client processes and a central API
 on one Ubuntu runner. It did not exercise independent machines.
-CPU averaged 55.974% for the parent and waited child processes.
-Parent RSS grew by 2,244 KiB and SQLite plus WAL grew by 10,981,376 bytes.
-The test used a two-second offline threshold and recorded 1.873s detection
-and 0.141s recovery without inventory polling.
+CPU averaged 53.956% for the parent and waited child processes.
+Parent RSS grew by 1,920 KiB and SQLite plus WAL grew by 11,108,352 bytes.
+The test used a two-second offline threshold and recorded 1.869s detection
+and 0.139s recovery without inventory polling.
 
-The push backup benchmark took 6.247ms to back up and 2.021ms to restore
-a 14,861-byte archive containing 250 synthetic rows.
+The push backup benchmark took 5.805ms to back up and 1.971ms to restore
+a 14,842-byte archive containing 250 synthetic rows.
 These short local measurements do not establish production capacity or recovery objectives.
 See the [benchmark evidence](reports/FINAL_EVIDENCE_INDEX.md).
 
@@ -206,8 +206,8 @@ Portable jobs cover Python 3.9 through 3.12 and Linux integration.
 Coverage gates remain at least 95% statements and 85% branches.
 The [test and security status](docs/test-plan.md) separates executed checks from target acceptance.
 
-The [security push](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327)
-and [security PR](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345)
+The [security push](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501)
+and [security PR](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107208)
 runs failed the container image gate. Other security checks passed.
 No overall security pass is claimed.
 
@@ -221,7 +221,9 @@ No overall security pass is claimed.
 - Backup handling checks path containment, archive checksums and SQLite integrity.
 - Restore refuses an existing destination. Systemd units restrict service privileges.
 
-Trivy reported 11 HIGH instances across six CVEs in Grafana and Alertmanager images.
+The [latest Trivy scan](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501) reported 179 HIGH instances across 12 CVEs
+in Grafana, Alertmanager, Prometheus and Node Exporter images. The scan ran on
+documentation revision `17da7376cf480372b015696614c4e7c356cad63e`.
 Existing CodeQL branch alerts require owner review.
 See the [security review](docs/security-review.md) and [scan results](reports/final_security_scan_results.json).
 

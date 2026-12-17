@@ -18,19 +18,19 @@ These controls do not constitute a penetration test.
 
 ## Scan results
 
-The [push security run](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327)
-and [PR security run](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345)
-failed the Trivy image gate. CodeQL analysis, Gitleaks, Bandit, pip-audit,
-SBOM generation and Trivy source/configuration checks passed.
-CodeQL reported no new alerts in changed PR code. Existing branch alerts
-were not enumerated and require owner review.
+The [push security run](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501) and [PR security run](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107208)
+at revision `17da7376cf480372b015696614c4e7c356cad63e` failed the Trivy image gate.
+CodeQL analysis, Gitleaks, Bandit, pip-audit, SBOM generation and Trivy
+source/configuration checks passed. CodeQL reported no new alerts in changed
+PR code. Existing branch alerts were not enumerated and require owner review.
 
-The image scan reported 11 HIGH instances across six CVEs.
-Grafana 13.4.0 accounts for nine instances involving BusyBox, OpenSSL and
-its bundled Tempo datasource. Alertmanager v0.35.1 accounts for two
-instances of CVE-2026-78661 in golang.org/x/net.
+Trivy reported 179 HIGH instances across 12 CVEs. Grafana 13.4.0 accounts
+for 137 instances, Alertmanager v0.35.1 for 18, Prometheus v3.17.0 for 16,
+and Node Exporter v1.13.1 for 8. Findings include Go standard-library and
+golang.org/x/net versions, plus the previously reported Grafana and
+Alertmanager components. The vulnerability database can change between runs.
+
 See the [scan summary](../reports/final_security_scan_results.json) for
-individual CVEs and fixed package versions.
-
+CVE counts and the [push scan log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501) for individual paths and fixes.
 No finding was suppressed and the gate was not waived.
 The owner must verify supported fixed images and rerun the scan.

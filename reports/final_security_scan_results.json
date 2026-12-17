@@ -1,10 +1,10 @@
 {
-  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
-  "generated_at_utc": "2026-12-17T05:42:15Z",
+  "evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e",
+  "generated_at_utc": "2026-12-17T06:21:08Z",
   "overall_status": "FAIL_RELEASE_GATE",
   "runs": {
-    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327",
-    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345"
+    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501",
+    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107208"
   },
   "jobs": {
     "codeql": "PASS_NO_NEW_ALERTS_IN_PR_CHANGED_FILES; existing branch alert inventory not retrieved",
@@ -14,7 +14,7 @@
     "python_sbom": "GENERATED",
     "container_sbom": "GENERATED",
     "trivy_source_and_config": "PASS_NO_HIGH_OR_CRITICAL",
-    "trivy_images": "FAIL_11_HIGH_FINDING_INSTANCES"
+    "trivy_images": "FAIL_179_HIGH_FINDING_INSTANCES"
   },
   "codeql": {
     "analysis": "PASS",
@@ -24,64 +24,123 @@
   },
   "trivy": {
     "severity": "HIGH",
-    "finding_instances": 11,
-    "distinct_cves": 6,
+    "finding_instances": 179,
+    "distinct_cves": 12,
     "images": [
       {
         "image": "grafana/grafana:13.4.0",
-        "findings": [
-          {
-            "cve": "CVE-2026-140044",
-            "component": "busybox, busybox-binsh, ssl_client",
-            "installed": "1.37.0-r31",
-            "fixed": "1.37.0-r32",
-            "instances": 3
-          },
-          {
-            "cve": "CVE-2026-107494",
-            "component": "libcrypto3, libssl3",
-            "installed": "3.5.9-r0",
-            "fixed": "3.5.10-r0",
-            "instances": 2
-          },
-          {
-            "cve": "CVE-2026-124709",
-            "component": "libcrypto3, libssl3",
-            "installed": "3.5.9-r0",
-            "fixed": "3.5.9-r2",
-            "instances": 2
-          },
-          {
-            "cve": "CVE-2026-21728",
-            "component": "bundled Tempo datasource binary v1.5.1-0.20260910130453-bcfe9f230c1d",
-            "fixed": "Tempo 2.8.4, 2.9.2, 2.10.2",
-            "instances": 1
-          },
-          {
-            "cve": "CVE-2026-28377",
-            "component": "bundled Tempo datasource binary v1.5.1-0.20260910130453-bcfe9f230c1d",
-            "fixed": "Tempo 2.10.3",
-            "instances": 1
-          }
-        ]
+        "finding_instances": 137,
+        "cve_counts": {
+          "CVE-2026-140044": 3,
+          "CVE-2026-107494": 2,
+          "CVE-2026-124709": 2,
+          "CVE-2026-97044": 32,
+          "CVE-2026-97047": 32,
+          "CVE-2026-97048": 16,
+          "CVE-2026-97049": 16,
+          "CVE-2026-97050": 16,
+          "CVE-2026-97053": 16,
+          "CVE-2026-21728": 1,
+          "CVE-2026-28377": 1
+        }
       },
       {
         "image": "prom/alertmanager:v0.35.1",
-        "findings": [
-          {
-            "cve": "CVE-2026-78661",
-            "component": "golang.org/x/net in bin/alertmanager and bin/amtool",
-            "installed": "0.61.0",
-            "fixed": "0.62.0",
-            "instances": 2
-          }
-        ]
+        "finding_instances": 18,
+        "cve_counts": {
+          "CVE-2026-78661": 2,
+          "CVE-2026-97044": 4,
+          "CVE-2026-97047": 4,
+          "CVE-2026-97048": 2,
+          "CVE-2026-97049": 2,
+          "CVE-2026-97050": 2,
+          "CVE-2026-97053": 2
+        }
+      },
+      {
+        "image": "prom/node-exporter:v1.13.1",
+        "finding_instances": 8,
+        "cve_counts": {
+          "CVE-2026-97044": 2,
+          "CVE-2026-97047": 2,
+          "CVE-2026-97048": 1,
+          "CVE-2026-97049": 1,
+          "CVE-2026-97050": 1,
+          "CVE-2026-97053": 1
+        }
+      },
+      {
+        "image": "prom/prometheus:v3.17.0",
+        "finding_instances": 16,
+        "cve_counts": {
+          "CVE-2026-97044": 4,
+          "CVE-2026-97047": 4,
+          "CVE-2026-97048": 2,
+          "CVE-2026-97049": 2,
+          "CVE-2026-97050": 2,
+          "CVE-2026-97053": 2
+        }
       }
+    ],
+    "cves": [
+      "CVE-2026-107494",
+      "CVE-2026-124709",
+      "CVE-2026-140044",
+      "CVE-2026-21728",
+      "CVE-2026-28377",
+      "CVE-2026-78661",
+      "CVE-2026-97044",
+      "CVE-2026-97047",
+      "CVE-2026-97048",
+      "CVE-2026-97049",
+      "CVE-2026-97050",
+      "CVE-2026-97053"
     ],
     "exceptions": [],
     "release_gate_waived": false,
-    "upstream_check": "Vendor availability was checked on 2026-12-14 in the prior assessment. No compatible fixed vendor image was verified. The latest scan still reports the listed findings.",
-    "trivy_artifacts": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327/artifacts"
+    "trivy_artifacts": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501/artifacts",
+    "scan_log": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501",
+    "notes": "Counts are finding instances printed by the push scan. The PR scan reported the same total. Review individual paths and fixed versions in the scan logs. Supported fixed images have not been verified.",
+    "fixed_versions_by_cve": {
+      "CVE-2026-107494": [
+        "3.5.10-r0"
+      ],
+      "CVE-2026-124709": [
+        "3.5.9-r2"
+      ],
+      "CVE-2026-140044": [
+        "1.37.0-r32"
+      ],
+      "CVE-2026-21728": [
+        "2.8.4, 2.9.2, 2.10.2"
+      ],
+      "CVE-2026-28377": [
+        "2.10.3"
+      ],
+      "CVE-2026-78661": [
+        "0.62.0"
+      ],
+      "CVE-2026-97044": [
+        "0.64.0",
+        "1.26.12, 1.27.5"
+      ],
+      "CVE-2026-97047": [
+        "0.64.0",
+        "1.26.12, 1.27.5"
+      ],
+      "CVE-2026-97048": [
+        "1.26.12, 1.27.5"
+      ],
+      "CVE-2026-97049": [
+        "1.26.12, 1.27.5"
+      ],
+      "CVE-2026-97050": [
+        "1.27.5"
+      ],
+      "CVE-2026-97053": [
+        "1.26.12, 1.27.5"
+      ]
+    }
   },
   "exceptions": [],
   "release_gate_waived": false,
@@ -89,5 +148,14 @@
     "grafana": "https://github.com/grafana/grafana/releases",
     "alertmanager": "https://github.com/prometheus/alertmanager/releases",
     "tempo": "https://github.com/grafana/tempo/blob/main/CHANGELOG.md"
+  },
+  "previous_scan": {
+    "evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e",
+    "runs": {
+      "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327",
+      "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345"
+    },
+    "finding_instances": 11,
+    "distinct_cves": 6
   }
 }

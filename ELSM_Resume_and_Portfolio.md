@@ -21,10 +21,10 @@ Alertmanager. Its default targets do not include the ELSM API.
 ## Verified results
 
 The [evidence index](reports/FINAL_EVIDENCE_INDEX.md) identifies tested revision
-`314855c07b11c7d82c9a9359ee1fc512e5d348d4`. The portable workflow passed all six jobs on push and PR.
+`17da7376cf480372b015696614c4e7c356cad63e`. The portable workflow passed all six jobs on push and PR.
 The monitoring suite passed 86 tests with 95.0594% statement and 91.6667%
-branch coverage. A 30-minute single-runner soak recorded 8,586 successful
-submissions and zero API errors. The [push benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804377865)
+branch coverage. A 30-minute single-runner soak recorded 8,679 successful
+submissions and zero API errors. The [push benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448/artifacts/17086683693)
 restored 250 synthetic rows with an integrity check of ok.
 
 ## Reproduce locally
@@ -36,7 +36,7 @@ The [module guide](docs/ELSM_Module_Learning_Guide.md) connects source files to 
 ## Validation boundaries
 
 Three client processes and the API shared one Ubuntu runner.
-Container scanning failed on 11 HIGH instances across six CVEs.
+Container scanning failed on 179 HIGH instances across 12 CVEs.
 RHEL 9 acceptance, independent machines, real off-host SSH restore and
 Ansible target idempotency remain unverified. Linux Jupyter execution
 does not establish Colab or RHEL acceptance.

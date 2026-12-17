@@ -3,7 +3,7 @@
   "score_out_of_100": 86.6,
   "score_out_of_10": 8.66,
   "decision": "BLOCKED",
-  "decision_reason": "Functional CI and strict coverage pass. Release remains blocked by 11 HIGH image findings, unavailable RHEL 9 acceptance, lack of separate-host validation and lack of a real off-host backup drill.",
+  "decision_reason": "Functional CI and strict coverage pass. Release remains blocked by 179 HIGH image finding instances, unavailable RHEL 9 acceptance, lack of separate-host validation and lack of a real off-host backup drill.",
   "scores": {
     "functional_correctness": {
       "score": 9,
@@ -33,7 +33,7 @@
     "security": {
       "score": 7.4,
       "weight": 10,
-      "reason": "Authentication, payload bounds, TLS, pinned webhook DNS/IP, Gitleaks, CodeQL, Bandit, pip-audit and SBOM are exercised; Trivy still reports 11 HIGH image findings."
+      "reason": "Authentication, payload bounds, TLS, pinned webhook DNS/IP, Gitleaks, CodeQL, Bandit, pip-audit and SBOM are exercised; Trivy still reports 179 HIGH image finding instances."
     },
     "reliability": {
       "score": 8.9,
@@ -68,7 +68,7 @@
     "phase3": 83.7
   },
   "score_note": "Conservative portfolio engineering assessment using the unchanged rubric; not external certification or deployment readiness. No credit awarded for RHEL or separate-machine execution.",
-  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
+  "evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e",
   "coverage": {
     "line_percent": 95.0594,
     "covered_lines": 1520,
@@ -79,11 +79,13 @@
     "monitoring_tests": 86
   },
   "ci": {
-    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566",
-    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303",
-    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327",
-    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345"
+    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100448",
+    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107268",
+    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986100501",
+    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49986107208"
   },
-  "security_summary": "Trivy reports 11 HIGH package findings across six CVEs in Grafana 13.4.0 and Alertmanager v0.35.1.",
-  "generated_at_utc": "2026-12-17T05:42:15Z"
+  "security_summary": "Trivy reports 179 HIGH instances across 12 CVEs in four observability images.",
+  "generated_at_utc": "2026-12-17T05:42:15Z",
+  "security_evidence_commit": "17da7376cf480372b015696614c4e7c356cad63e",
+  "implementation_revision": "314855c07b11c7d82c9a9359ee1fc512e5d348d4"
 }

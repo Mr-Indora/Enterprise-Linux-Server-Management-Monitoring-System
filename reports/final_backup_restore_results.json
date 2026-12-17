@@ -1,5 +1,5 @@
 {
-  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
+  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
   "status": "PASS_LOCAL_BACKUP_SCHEDULER_AND_SYNTHETIC_RESTORE_INTEGRATION",
   "scheduler": {
     "successful_runs": 3,
@@ -14,9 +14,9 @@
   "restore_benchmark": {
     "sample_count": 250,
     "data_origin": "synthetic local SQLite fixture; not real host telemetry",
-    "archive_bytes": 14845,
-    "backup_ms": 6.886,
-    "restore_ms": 2.637,
+    "archive_bytes": 14861,
+    "backup_ms": 6.247,
+    "restore_ms": 2.021,
     "integrity_check": "ok"
   },
   "safety": {
@@ -29,6 +29,7 @@
     "retention_scope_regular_top_level_archives": true,
     "timeout_and_strict_ssh_configuration": true
   },
-  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659",
-  "artifact_url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659/artifacts/16801142828"
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566",
+  "artifact_url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804377865",
+  "scheduler_evidence": "Scheduled retention and injected failure checks passed in portable CI."
 }

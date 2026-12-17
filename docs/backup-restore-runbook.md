@@ -1,5 +1,20 @@
 # Backup and restore runbook
 
+## Monitoring database
+
+The monitoring CLI creates a checksummed ZIP archive using the SQLite online backup API.
+Use a new destination in an existing protected directory. Restore validates the
+archive and refuses to overwrite a database. The [quick start](../README.md#api-and-cli-examples)
+shows a disposable local example.
+
+The [systemd backup timer](../deploy/systemd/) invokes the scheduled script.
+Retention is scoped to regular top-level archives in the configured backup directory.
+Failure records a backup status and incident. Optional SSH transfer needs a
+trusted destination and provisioned host keys. A real off-host transfer and
+checksum restore remain unverified.
+
+## Administration lab filesystem backups
+
 Part 07 backs up only the mounted `/srv/company` filesystem to `/var/backups/elsm`. It uses a systemd timer and creates checksum sidecars. Restore to a new temporary directory only; the script never restores live data automatically.
 
 ## Routine backup verification

@@ -1,18 +1,43 @@
-# ELSM Resume and Portfolio Notes
+# ELSM portfolio notes
 
 ## Project summary
 
-Built a Linux administration and monitoring lab with a small Python modular monolith, authenticated per-node telemetry ingestion, SQLite history and verified online backup/restore, systemd deployment examples, and Prometheus/Grafana integration.
+ELSM combines a Linux administration lab with a Python monitoring modular monolith.
+The service collects Linux observations, accepts authenticated node telemetry,
+and stores history, incidents and notification state in SQLite.
+An optional systemd installation and Ansible role support operator-managed deployment.
 
-## Defensible resume bullets
+## Engineering choices
 
-- Implemented bounded telemetry ingestion with per-node bearer-token authorization, payload/schema validation, replay/future timestamp checks, sensitive-field redaction, and HTTPS requirements for remote API binds.
-- Added freshness-aware monitoring/API behavior, bounded request workers, CLI backup/restore, and SQLite online backups with archive checksum and integrity validation.
-- Added CI coverage across Python 3.9–3.12 and Linux smoke/integration checks; CI launched three agent client processes on one hosted runner.
-- Measured a 250-row synthetic SQLite backup/restore run on Windows 11/Python 3.12.16: 91.203 ms backup and 28.431 ms restore, with integrity_check=ok. Results are not a production RPO/RTO claim.
+The standard-library HTTP server and bounded workers keep the monitoring
+runtime small. Per-node credentials restrict ingestion identity. Periodic
+reconciliation detects offline nodes without dashboard requests.
+A persistent outbox tracks webhook delivery attempts and recovery events.
+Online SQLite backups are checked before restore to a fresh destination.
 
-## Portfolio evidence
+The optional Compose stack uses Node Exporter, Prometheus, Grafana and
+Alertmanager. Its default targets do not include the ELSM API.
 
-Link the repository and PR #1. State that the latest hosted run passed compatibility, portable tests, live Linux smoke, agent-process integration, and benchmark jobs, but failed the configured coverage threshold: 84.5633% lines and 72.9911% branches vs 95%/85%. RHEL reboot acceptance, true multi-host deployment, notification delivery, vulnerability scanning/SBOM, off-host backup retention, and soak/load evidence remain pending.
+## Verified results
 
-Do not describe this as deployed enterprise production monitoring.
+The [evidence index](reports/FINAL_EVIDENCE_INDEX.md) identifies tested revision
+`314855c07b11c7d82c9a9359ee1fc512e5d348d4`. The portable workflow passed all six jobs on push and PR.
+The monitoring suite passed 86 tests with 95.0594% statement and 91.6667%
+branch coverage. A 30-minute single-runner soak recorded 8,586 successful
+submissions and zero API errors. The [push benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804377865)
+restored 250 synthetic rows with an integrity check of ok.
+
+## Reproduce locally
+
+Follow the [disposable quick start](README.md#getting-started) and
+[five-minute demonstration](docs/ELSM_Demo_Guide.md).
+The [module guide](docs/ELSM_Module_Learning_Guide.md) connects source files to tests.
+
+## Validation boundaries
+
+Three client processes and the API shared one Ubuntu runner.
+Container scanning failed on 11 HIGH instances across six CVEs.
+RHEL 9 acceptance, independent machines, real off-host SSH restore and
+Ansible target idempotency remain unverified. Linux Jupyter execution
+does not establish Colab or RHEL acceptance.
+The [release assessment](reports/final_engineering_report.md) remains blocked.

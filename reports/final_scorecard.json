@@ -68,7 +68,7 @@
     "phase3": 83.7
   },
   "score_note": "Conservative portfolio engineering assessment using the unchanged rubric; not external certification or deployment readiness. No credit awarded for RHEL or separate-machine execution.",
-  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
+  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
   "coverage": {
     "line_percent": 95.0594,
     "covered_lines": 1520,
@@ -79,11 +79,11 @@
     "monitoring_tests": 86
   },
   "ci": {
-    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659",
-    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527323",
-    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508661",
-    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527256"
+    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566",
+    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303",
+    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327",
+    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345"
   },
   "security_summary": "Trivy reports 11 HIGH package findings across six CVEs in Grafana 13.4.0 and Alertmanager v0.35.1.",
-  "generated_at_utc": "2026-12-14T19:46:43Z"
+  "generated_at_utc": "2026-12-17T05:42:15Z"
 }

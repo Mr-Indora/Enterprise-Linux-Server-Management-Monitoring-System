@@ -1,17 +1,21 @@
 {
-  "status": "PARTIAL",
+  "status": "PARTIAL_SINGLE_HOST",
   "verified": [
     "bounded API worker/request handling",
     "storage rollback/corruption preservation",
     "missed-interval behavior",
     "bounded retry",
     "freshness reporting",
-    "backup restore integrity"
+    "backup restore integrity",
+    "30-minute single-runner authenticated agent soak with offline detection and recovery",
+    "isolated loopback notification retry and recovery delivery"
   ],
   "not_run": [
-    "long-duration soak",
-    "multi-host network partition",
-    "notification retry/recovery delivery"
+    "independent multi-host network partition",
+    "RHEL reboot and target recovery acceptance",
+    "real off-host SSH backup restore"
   ],
-  "fault_injection_scope": "disposable local test fixtures only"
+  "fault_injection_scope": "disposable local test fixtures only",
+  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566"
 }

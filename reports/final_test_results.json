@@ -1,6 +1,6 @@
 {
-  "latest_ci_run": "push run 149 and PR run 150",
-  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
+  "latest_ci_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566",
+  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
   "linux_ci": {
     "python_3_9_to_3_12": "PASS",
     "portable_cli_monitoring_backup": "PASS",
@@ -27,52 +27,59 @@
     "required_branch_percent": 85
   },
   "soak": {
-    "duration_seconds": 1800,
-    "started_at": "2026-12-14T19:12:42.245+00:00",
-    "finished_at": "2026-12-14T19:42:42.246+00:00",
     "actual_agent_processes": 3,
-    "physical_hosts": 1,
-    "synthetic_inventory_rows": 0,
-    "cycles": 2894,
-    "collection_attempts": 8679,
-    "collection_successes": 8679,
-    "collection_success_percent": 100,
-    "per_node_collection": {
-      "soak-node-1": {
-        "attempts": 2894,
-        "successes": 2894
-      },
-      "soak-node-2": {
-        "attempts": 2894,
-        "successes": 2894
-      },
-      "soak-node-3": {
-        "attempts": 2891,
-        "successes": 2891
-      }
+    "agent_push_latency_ms": {
+      "p50": 120.019,
+      "p95": 143.338,
+      "p99": 156.474,
+      "sample_count": 8586
     },
-    "api_reads": 0,
-    "api_requests_total": 8679,
-    "api_requests_per_second": 4.822,
     "api_error_rate_percent": 0,
     "api_errors": 0,
-    "agent_push_latency_ms": {
-      "p50": 115.633,
-      "p95": 133.299,
-      "p99": 141.768,
-      "sample_count": 8679
-    },
-    "cpu_percent_parent_plus_waited_children": 52.951,
-    "parent_process_rss_start_kib": 28980,
-    "parent_process_rss_end_kib": 31220,
-    "parent_process_rss_growth_kib": 2240,
+    "api_reads": 0,
+    "api_requests_per_second": 4.77,
+    "api_requests_total": 8586,
+    "collection_attempts": 8586,
+    "collection_success_percent": 100,
+    "collection_successes": 8586,
+    "cpu_percent_parent_plus_waited_children": 55.974,
+    "cycles": 2863,
+    "database_and_wal_final_bytes": 11075584,
+    "database_and_wal_growth_bytes": 10981376,
     "database_and_wal_start_bytes": 94208,
-    "database_and_wal_final_bytes": 11186176,
-    "database_and_wal_growth_bytes": 11091968,
-    "offline_detection_seconds": 1.884,
-    "recovery_seconds_from_offline_detection": 0.137,
+    "duration_seconds": 1800,
+    "environment": "GitHub-hosted Ubuntu; one runner with local API and separate CLI agent child processes",
+    "finished_at": "2026-12-14T20:21:35.856+00:00",
+    "inventory_read_latency_ms": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "sample_count": 0
+    },
+    "offline_detection_seconds": 1.873,
+    "offline_incident_opened": true,
     "offline_threshold_override_seconds": 2,
-    "offline_incident_opened": true
+    "parent_process_rss_end_kib": 31120,
+    "parent_process_rss_growth_kib": 2244,
+    "parent_process_rss_start_kib": 28876,
+    "per_node_collection": {
+      "soak-node-1": {
+        "attempts": 2863,
+        "successes": 2863
+      },
+      "soak-node-2": {
+        "attempts": 2863,
+        "successes": 2863
+      },
+      "soak-node-3": {
+        "attempts": 2860,
+        "successes": 2860
+      }
+    },
+    "physical_hosts": 1,
+    "recovery_seconds_from_offline_detection": 0.141,
+    "started_at": "2026-12-14T19:51:35.856+00:00",
+    "synthetic_inventory_rows": 0
   },
   "security": {
     "codeql": "PASS_NO_NEW_ALERTS_IN_PR_CHANGED_CODE",
@@ -92,9 +99,9 @@
     "alternating A/B/A performance comparison"
   ],
   "workflow_runs": {
-    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659",
-    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527323",
-    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508661",
-    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527256"
+    "portable_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566",
+    "portable_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303",
+    "security_push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327",
+    "security_pr": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345"
   }
 }

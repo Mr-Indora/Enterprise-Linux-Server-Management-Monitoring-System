@@ -1,6 +1,6 @@
 {
-  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
-  "generated_at_utc": "2026-12-14T19:46:43Z",
+  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
+  "generated_at_utc": "2026-12-17T05:42:15Z",
   "test_count": 86,
   "thresholds": {
     "line_percent_min": 95,
@@ -146,9 +146,9 @@
       "covered_statements": 180,
       "statements": 232,
       "line_percent": 77.5862,
-      "covered_branches": 57,
+      "covered_branches": 51,
       "branches": 72,
-      "branch_percent": 79.1667,
+      "branch_percent": 70.8333,
       "uncovered_lines": [
         51,
         52,
@@ -395,7 +395,8 @@
   "note": "Raw JSON/XML/HTML are attached to the push workflow coverage artifact. Per-module statement counts and uncovered lines/arcs are from the successful monitoring-coverage job log; rates use covered statements over statements and covered branches over branch opportunities.",
   "raw_artifact_url": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659/artifacts/16796944418",
   "ci": {
-    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508659",
-    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527323"
-  }
+    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566",
+    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303"
+  },
+  "raw_artifact": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16803395590"
 }

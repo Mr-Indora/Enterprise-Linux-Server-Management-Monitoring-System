@@ -1,21 +1,63 @@
-# Final ELSM Evidence Index
+# ELSM evidence index
 
-This package separates verified evidence from missing target-environment evidence. Latest repository head: `1630e0153b25c99ee624c98f1d88227c5f8e9bd6`.
+## Evidence revision
 
-## Available in this repository
+The verified implementation revision is `314855c07b11c7d82c9a9359ee1fc512e5d348d4`.
+Documentation commits may follow this revision. Run results below refer to the
+implementation revision and do not certify later changes.
 
-- `ELSM_Final_Validation.ipynb` — owner-runnable, non-privileged notebook; **not executed in Colab**.
-- `ELSM_RHEL_Acceptance_Guide.md` and `tests/manual/rhel9-monitoring-acceptance.sh` — staged owner workflow; **RHEL target acceptance not run**.
-- `ELSM_Resume_and_Portfolio.md`, final engineering report, 100 interview Q&A, acceptance/gap registers, scorecard, and machine-readable test/security/notification/multinode/backup/reliability/deployment summaries.
-- PDF guides in `output/pdf/`.
-- `reports/final_backup_restore_results.json` — one verified 250-row synthetic Windows run; not production performance or RPO/RTO evidence.
+| Workflow | Result | Evidence |
+|---|---|---|
+| Portable push | PASS, six jobs | [Run 49377519566](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566) |
+| Portable PR | PASS, six jobs | [Run 49377537303](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303) |
+| Security push | FAIL, image gate | [Run 49377519327](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327) |
+| Security PR | FAIL, image gate | [Run 49377537345](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345) |
 
-## Hosted evidence
+The security jobs passed CodeQL analysis, Gitleaks, Python analysis and dependency
+audit, SBOM generation and Linux notebook execution. Trivy image scanning failed.
+CodeQL reported no new alerts in changed PR code. Existing branch alerts were not enumerated.
 
-GitHub Actions run 57: https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49221007100
+## Downloadable evidence
 
-The run passed Python compatibility (3.9–3.12), portable tests, live Linux smoke, agent-process integration, monitoring benchmark, and backup/restore benchmark. It uploaded `elsm-phase3-coverage-evidence`, `elsm-phase3-monitoring-benchmark`, and `elsm-phase3-backup-restore-benchmark`. The coverage gate failed at 84.5633% lines (1123/1328) and 72.9911% branches (327/448), below 95%/85%.
+| Artifact | Run | Contents |
+|---|---|---|
+| [Coverage](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16803395590) | Push | JSON, XML and HTML; 86 tests, 1,520/1,599 statements, 484/528 branches |
+| [Monitoring benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804358089) | Push | Synthetic 1–100 host workload summary and raw CSV |
+| [Backup benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/artifacts/16804377865) | Push | 250 synthetic rows, 14,861 bytes, 6.247ms backup, 2.021ms restore, integrity ok |
+| [Soak log](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566/job/151967210112) | Push | 1,800 seconds, 8,586 successful pushes, zero API errors |
+| [Dashboard](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303/artifacts/16806216765) | PR | Genuine dashboard screenshot |
+| [PR coverage](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303/artifacts/16801264119) | PR | Separate coverage artifact |
+| [PR monitoring benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303/artifacts/16806700077) | PR | Separate benchmark workload |
+| [PR backup benchmark](https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537303/artifacts/16806320298) | PR | 14,855 bytes, 6.534ms backup, 2.048ms restore |
 
-## Not present as fabricated evidence
+The push soak ran three authenticated client processes and one API on one Ubuntu
+runner. CPU included the parent and waited child processes. Parent RSS grew
+2,244 KiB; DB plus WAL grew 10,981,376 bytes. Offline detection took 1.873s and
+recovery 0.141s with a two-second test threshold. These timings do not represent
+the default freshness settings or independent machines.
 
-No vulnerability scanner report or SBOM was generated. Outbound notification firing/recovery delivery was not verified. No independent multi-host result, RHEL reboot result, Colab execution, long soak/load report, authentic dashboard screenshot from this final run, or raw local coverage XML is claimed. Download the linked workflow artifacts for the raw hosted coverage and benchmark files.
+## Repository summaries
+
+- [Engineering assessment](final_engineering_report.md)
+- [Acceptance matrix](final_acceptance_matrix.csv) and [gap register](final_gap_register.csv)
+- [Weighted scorecard](final_scorecard.json) — internal assessment, 86.6/100
+- [Coverage summary](coverage.json) and [test results](final_test_results.json)
+- [Security findings](final_security_scan_results.json)
+- [Notification](final_notification_delivery_results.json), [multi-agent](final_multinode_results.json)
+  and [backup](final_backup_restore_results.json) summaries
+- [Reliability](final_reliability_test_results.json) and [deployment](final_deployment_acceptance_results.json) summaries
+- [Screenshot manifest](../docs/assets/screenshots/manifest.md)
+
+## Historical outputs and generation
+
+Phase reports and existing PDF/ZIP packages retain their original results.
+The legacy `generate_final_release_artifacts.py` generates historical material
+and overwrites current-facing outputs. Do not run it over this checkout to refresh
+the current assessment. Use the linked CI artifacts and summaries for current results.
+No historical raw artifact was rewritten.
+
+## Release boundary
+
+Release remains blocked by image findings and missing target acceptance.
+Linux Jupyter execution does not establish Colab or RHEL validation.
+See the [owner acceptance guide](../ELSM_RHEL_Acceptance_Guide.md).

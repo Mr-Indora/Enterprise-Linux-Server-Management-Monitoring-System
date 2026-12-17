@@ -1,10 +1,10 @@
 {
-  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
-  "generated_at_utc": "2026-12-14T19:46:43Z",
+  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
+  "generated_at_utc": "2026-12-17T05:42:15Z",
   "overall_status": "FAIL_RELEASE_GATE",
   "runs": {
-    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508661",
-    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369527256"
+    "push": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327",
+    "pull_request": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377537345"
   },
   "jobs": {
     "codeql": "PASS_NO_NEW_ALERTS_IN_PR_CHANGED_FILES; existing branch alert inventory not retrieved",
@@ -80,8 +80,8 @@
     ],
     "exceptions": [],
     "release_gate_waived": false,
-    "upstream_check": "Official Grafana release page still lists 13.4.0 and Alertmanager lists 0.35.1 as latest on 2026-12-14. The Trivy findings remain in those vendor images; no compatible fixed vendor image was verified. Tempo's own 2.10.3 changelog lists the CVE-2026-28377 fix, but that does not update the older Tempo datasource binary bundled in Grafana 13.4.0.",
-    "trivy_artifacts": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49369508661/artifacts"
+    "upstream_check": "Vendor availability was checked on 2026-12-14 in the prior assessment. No compatible fixed vendor image was verified. The latest scan still reports the listed findings.",
+    "trivy_artifacts": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519327/artifacts"
   },
   "exceptions": [],
   "release_gate_waived": false,

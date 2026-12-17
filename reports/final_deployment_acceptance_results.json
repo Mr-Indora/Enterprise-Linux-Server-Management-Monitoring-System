@@ -1,5 +1,5 @@
 {
-  "evidence_commit": "d9957a7cee5c01cb1f6017b3fa221479e8b4a864",
+  "evidence_commit": "314855c07b11c7d82c9a9359ee1fc512e5d348d4",
   "status": "BLOCKED_TARGET_ACCEPTANCE",
   "host": "RHEL 9 disposable VM",
   "authorized_vm_available": false,
@@ -16,5 +16,6 @@
   "LVM_XFS": "NOT RUN",
   "Apache_NFS": "NOT RUN",
   "crash_recovery_on_RHEL": "NOT RUN",
-  "owner_steps": "See ELSM_RHEL_Acceptance_Guide.md. Owner provisions authorized disposable VM; run pre-reboot acceptance, reboot manually, verify service/database persistence and crash recovery, record SELinux/firewalld/TLS/storage evidence, then explicitly run cleanup."
+  "owner_steps": "See ELSM_RHEL_Acceptance_Guide.md. Owner provisions authorized disposable VM; run pre-reboot acceptance, reboot manually, verify service/database persistence and crash recovery, record SELinux/firewalld/TLS/storage evidence, then explicitly run cleanup.",
+  "evidence_run": "https://github.com/Mr-Indora/Enterprise-Linux-Server-Management-Monitoring-System/actions/runs/49377519566"
 }
